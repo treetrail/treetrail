@@ -2,7 +2,7 @@
 
 `cts.json` is copied unchanged from
 [jsonpath-standard/jsonpath-compliance-test-suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite)
-at commit `20ebdcce5008c8a777ee9c80ad853ecf606950b5` (2026-10-13).
+at commit `e066b042b4ac29fc2677179781b5c07d9aa13da9` (2026-12-01).
 It is licensed under the BSD-2 license, see `LICENSE` and `NOTICE` in this directory.
 
 To update, run `scripts/update-cts.sh` (or `scripts/update-cts.sh <commit>`). The workflow
