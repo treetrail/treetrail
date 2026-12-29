@@ -1,0 +1,48 @@
+name: Native image
+
+# Compiles jsonpath-native-check with GraalVM and runs it: the Compliance Test Suite with every adapter, on trees and
+# on streams, as a native executable. The library works there without any configuration, and this keeps it that way.
+# Not in every build, because compiling the image takes minutes: on pull requests that change what goes into it, and
+# every week for new versions of GraalVM.
+
+on:
+  pull_request:
+    paths:
+      - "jsonpath-core/src/main/**"
+      - "jsonpath-jackson2/src/main/**"
+      - "jsonpath-jackson3/src/main/**"
+      - "jsonpath-gson/src/main/**"
+      - "jsonpath-jsonp/src/main/**"
+      - "jsonpath-model-testkit/src/main/**"
+      - "jsonpath-native-check/**"
+      - "gradle/libs.versions.toml"
+      - ".github/workflows/native-image.yml"
+  schedule:
+    - cron: "41 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Sets GRAALVM_HOME. The second one, Gradle's own Java, becomes JAVA_HOME.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: graalvm-community
+          java-version: 25
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build and run the native image
+        run: ./gradlew :jsonpath-native-check:runNativeImage

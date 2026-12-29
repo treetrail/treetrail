@@ -25,6 +25,7 @@ include("openapi-overlay-jackson3")
 include("openapi-overlay-gradle-plugin")
 include("jsonpath-rewrite")
 include("jsonpath-benchmarks")
+include("jsonpath-native-check")
 
 dependencyResolutionManagement {
     repositories {

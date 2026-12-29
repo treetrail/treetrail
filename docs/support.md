@@ -60,6 +60,14 @@ Fixes, including security fixes, go into the latest release. There are no mainte
 Java 17 or later, for all 1.x releases: raising the minimum Java version needs a new major version. Every build
 runs the tests on Java 17, 21 and 25.
 
+## GraalVM native image
+
+`jsonpath-core` and the adapters for Jackson 2, Jackson 3, Gson and JSON-P work in a native image without any
+configuration. A workflow compiles the Compliance Test Suite with all of them to a native executable, on GraalVM 25, and
+runs it when the library changes and every week. Eclipse Parsson, a JSON-P implementation, needs its resource
+bundle `org.eclipse.parsson.messages` in the image; without it, invalid JSON fails with a Java `Error`
+instead of a `JsonParsingException`. The other modules are not tested in a native image.
+
 ## Libraries
 
 `jsonpath-jackson2`, `jsonpath-jackson3`, `jsonpath-gson`, `jsonpath-jsonp` and `jsonpath-assertj` depend on

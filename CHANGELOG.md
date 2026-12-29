@@ -16,6 +16,8 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
   Jackson 3, Gson or JSON-P parser reads the document, and holds only what the query needs
   ([README](README.md#large-documents-as-a-stream)). `JsonEventsTestKit` tests adapters for other libraries. This API
   may still change in a minor version ([docs/support.md](docs/support.md#what-counts-as-api)).
+- `jsonpath-core` and the adapters for Jackson 2, Jackson 3, Gson and JSON-P are now tested in a GraalVM native image. They
+  work there without any configuration ([docs/support.md](docs/support.md#graalvm-native-image)).
 - `jsonpath-spring-test` and `jsonpath-assertj` accept a compiled `JsonPath` wherever they take an expression, for
   queries with their own limits or with function extensions
   ([README](README.md#testing-with-assertj-and-spring),

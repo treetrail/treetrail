@@ -1,0 +1,10 @@
+{
+  "resources": [
+    {
+      "glob": "io/github/treetrail/jsonpath/testkit/cts/cts.json"
+    },
+    {
+      "bundle": "org.eclipse.parsson.messages"
+    }
+  ]
+}
