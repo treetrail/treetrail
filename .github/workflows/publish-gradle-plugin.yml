@@ -1,0 +1,108 @@
+name: Publish Gradle plugin
+
+# Publishes io.github.treetrail.openapi-overlay to the Gradle Plugin Portal (docs/releasing.md). Started by hand
+# only: on a release tag vX.Y.Z it publishes that version, after approval; on a branch it is a dry run.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-gradle-plugin-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Everything that goes to the Portal, built without its keys.
+  ASSEMBLE_TASKS: >-
+    :openapi-overlay-gradle-plugin:assemble
+    :openapi-overlay-gradle-plugin:generatePomFileForPluginMavenPublication
+    :openapi-overlay-gradle-plugin:generateMetadataFileForPluginMavenPublication
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: version
+        name: Determine version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            # The Portal takes final versions only.
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME is not a release tag (expected vX.Y.Z)"
+              exit 1
+            fi
+            version="${GITHUB_REF_NAME#v}"
+            # The plugin resolves the overlay library in its own version from Maven Central.
+            url="https://repo1.maven.org/maven2/io/github/treetrail/openapi-overlay/$version/openapi-overlay-$version.pom"
+            if ! curl --fail --silent --show-error --location --retry 3 --output /dev/null "$url"; then
+              echo "::error::openapi-overlay $version is not on Maven Central: release it first"
+              exit 1
+            fi
+          else
+            version=0.0.0-dryrun
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build, test and assemble the plugin
+        # The functional tests publish the overlay library to Maven Local, without signing.
+        run: |
+          read -ra tasks <<< "$ASSEMBLE_TASKS"
+          ./gradlew :openapi-overlay-gradle-plugin:build "${tasks[@]}" -PreleaseVersion=${{ steps.version.outputs.version }} -Ptreetrail.unsigned=true
+      - name: Collect files
+        run: scripts/collect-gradle-plugin-files.sh "${{ steps.version.outputs.version }}" "$RUNNER_TEMP/plugin"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gradle-plugin-files
+          path: ${{ runner.temp }}/plugin/
+          retention-days: 7
+
+  publish:
+    needs: verify
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Requires manual approval; the Portal's keys live only in this environment.
+    environment: gradle-plugin-portal
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
+      # As in release.yml: build the files fresh, attest them, and only then upload them.
+      - name: Assemble the plugin
+        run: |
+          read -ra tasks <<< "$ASSEMBLE_TASKS"
+          ./gradlew "${tasks[@]}" -PreleaseVersion=${{ needs.verify.outputs.version }} --no-configuration-cache --no-build-cache
+          scripts/collect-gradle-plugin-files.sh "${{ needs.verify.outputs.version }}" "$RUNNER_TEMP/plugin"
+          (cd "$RUNNER_TEMP/plugin" && sha256sum -- * > "$RUNNER_TEMP/plugin.sha256")
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/plugin.sha256
+      - name: Publish to the Gradle Plugin Portal
+        run: ./gradlew :openapi-overlay-gradle-plugin:publishPlugins -PreleaseVersion=${{ needs.verify.outputs.version }} --no-configuration-cache --no-build-cache
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+      - name: Check published files match the attested ones
+        run: |
+          scripts/collect-gradle-plugin-files.sh "${{ needs.verify.outputs.version }}" "$RUNNER_TEMP/published"
+          cd "$RUNNER_TEMP/published" && sha256sum --check "$RUNNER_TEMP/plugin.sha256"

@@ -11,9 +11,12 @@ import java.util.Objects;
 import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.gradle.testkit.runner.TaskOutcome;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Builds that use the plugin, run with Gradle TestKit. The overlay library comes from Maven Local, where this
@@ -188,19 +191,117 @@ class OpenApiOverlayPluginFunctionalTest {
                 .contains("http://localhost:8080");
     }
 
-    @Test
-    void worksOnGradle8() throws IOException {
-        write("build.gradle.kts", PETS);
-        // Gradle 8 does not run on Java 25.
-        write(
-                "gradle.properties",
-                "org.gradle.java.home=" + System.getProperty("treetrail.java21").replace("\\", "/") + "\n");
+    /**
+     * As users get the plugin, by its ID and version from a repository, here Maven Local: on the oldest supported Gradle
+     * and Java version, on the last version of Gradle 8 and on the version that builds Treetrail.
+     */
+    @ParameterizedTest
+    @CsvSource({"8.4, treetrail.java17", "8.14.3, treetrail.java21", ","})
+    void worksFromARepository(@Nullable String gradleVersion, @Nullable String javaHomeProperty) throws IOException {
+        write("settings.gradle.kts", """
+                pluginManagement {
+                    repositories {
+                        mavenLocal { content { includeGroupAndSubgroups("io.github.treetrail") } }
+                        gradlePluginPortal()
+                    }
+                }
+                """ + Files.readString(project.resolve("settings.gradle.kts")));
+        write("build.gradle.kts", PETS.replace("overlay\")", "overlay\") version \"" + VERSION + "\""));
+        GradleRunner runner = GradleRunner.create()
+                .withProjectDir(project.toFile())
+                .withTestKitDir(TEST_KIT.toFile())
+                .withArguments("applyPetsOverlay", "--stacktrace");
+        if (gradleVersion != null && javaHomeProperty != null) {
+            // Gradle 8 does not run on Java 25.
+            String javaHome = System.getProperty(javaHomeProperty).replace("\\", "/");
+            write("gradle.properties", "org.gradle.java.home=" + javaHome + "\n");
+            runner = runner.withGradleVersion(gradleVersion);
+        }
 
-        BuildResult result =
-                gradle("applyPetsOverlay").withGradleVersion("8.14.3").build();
+        BuildResult result = runner.build();
 
         assertThat(result.task(":applyPetsOverlay").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
-        assertThat(project.resolve("build/openapi-overlay/pets/pets.yaml")).exists();
+        assertThat(Files.readString(project.resolve("build/openapi-overlay/pets/pets.yaml")))
+                .contains("operationId: findAllPets");
+    }
+
+    @Test
+    void worksWithTheGroovyDslInAJavaProject() throws IOException {
+        write("build.gradle", """
+                plugins {
+                    id 'java'
+                    id 'io.github.treetrail.openapi-overlay'
+                }
+                openApiOverlay {
+                    pets {
+                        input = layout.projectDirectory.file('src/main/openapi/pets.yaml')
+                        overlays.from('src/main/openapi/codegen.overlay.yaml')
+                        output = layout.buildDirectory.file('api.json')
+                        failOnNoMatch = true
+                    }
+                }
+                tasks.named('processResources') {
+                    from(tasks.named('applyPetsOverlay'))
+                }
+                """);
+
+        BuildResult result = gradle("processResources").build();
+
+        assertThat(result.task(":applyPetsOverlay").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(Files.readString(project.resolve("build/resources/main/api.json")))
+                .startsWith("{")
+                .contains("findAllPets");
+    }
+
+    /** Swapping overlays reruns the task, also if they have the same file name. */
+    @ParameterizedTest
+    @CsvSource({"a/first.yaml, b/second.yaml", "a/overlay.yaml, b/overlay.yaml"})
+    void theOrderOfTheOverlaysCounts(String a, String b) throws IOException {
+        for (String file : List.of(a, b)) {
+            write(file, """
+                    overlay: 1.1.0
+                    info: {title: Title, version: '1'}
+                    actions: [{target: $.info, update: {title: "from %s"}}]
+                    """.formatted(file));
+        }
+        Path output = project.resolve("build/openapi-overlay/pets/pets.yaml");
+        String overlays = "\"src/main/openapi/codegen.overlay.yaml\"";
+
+        write("build.gradle.kts", PETS.replace(overlays, "\"" + a + "\", \"" + b + "\""));
+        gradle("applyPetsOverlay").build();
+        assertThat(Files.readString(output)).contains("title: from " + b);
+
+        write("build.gradle.kts", PETS.replace(overlays, "\"" + b + "\", \"" + a + "\""));
+        BuildResult swapped = gradle("applyPetsOverlay").build();
+        assertThat(swapped.task(":applyPetsOverlay").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(Files.readString(output)).contains("title: from " + a);
+    }
+
+    @Test
+    void aTaskCanBeRegisteredDirectly() throws IOException {
+        write("build.gradle.kts", """
+                plugins {
+                    id("io.github.treetrail.openapi-overlay")
+                }
+                tasks.register<io.github.treetrail.openapi.overlay.gradle.ApplyOverlay>("prepare") {
+                    input = layout.projectDirectory.file("src/main/openapi/pets.yaml")
+                    overlays.from("src/main/openapi/codegen.overlay.yaml")
+                    output = layout.buildDirectory.file("prepared.yaml")
+                }
+                """);
+
+        BuildResult result = gradle("prepare").build();
+
+        assertThat(result.task(":prepare").getOutcome()).isEqualTo(TaskOutcome.SUCCESS);
+        assertThat(Files.readString(project.resolve("build/prepared.yaml"))).contains("operationId: findAllPets");
+    }
+
+    @Test
+    void aMissingOverlayFailsTheBuild() throws IOException {
+        write("build.gradle.kts", PETS.replace("codegen.overlay.yaml", "missing.overlay.yaml"));
+
+        BuildResult result = gradle("applyPetsOverlay").buildAndFail();
+        assertThat(result.getOutput()).contains("missing.overlay.yaml: ");
     }
 
     private static final String LIBRARIES = """

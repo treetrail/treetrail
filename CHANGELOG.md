@@ -9,8 +9,9 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
 ### Added
 
 - New Gradle plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`): applies
-  overlays in a build, for example before openapi-generator, in an isolated class loader
-  ([README](README.md#openapi-overlays)).
+  overlays in a build, for example before openapi-generator, in an isolated class loader. It needs Gradle 8.4 or
+  later ([README](README.md#openapi-overlays)). It is **not published yet**, neither on the Gradle Plugin Portal nor on
+  Maven Central ([#143](https://github.com/treetrail/treetrail/issues/143)).
 - `jsonpath-spring-test` and `jsonpath-assertj` accept a compiled `JsonPath` wherever they take an expression, for
   queries with their own limits or with function extensions
   ([README](README.md#testing-with-assertj-and-spring),

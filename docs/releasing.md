@@ -2,7 +2,8 @@
 
 Releases go to Maven Central under `io.github.treetrail` through
 [.github/workflows/release.yml](../.github/workflows/release.yml). Pushing a tag `vX.Y.Z` builds and tests
-everything, attests the files, waits for approval and publishes all thirteen library modules.
+everything, attests the files, waits for approval and publishes all thirteen library modules. The Gradle plugin goes
+to the Gradle Plugin Portal afterwards, in [a workflow of its own](#the-gradle-plugin).
 
 ## What a release contains
 
@@ -50,9 +51,44 @@ gh attestation verify jsonpath-core-1.0.0.jar --repo treetrail/treetrail
    (`grep -r acceptedApiChanges */build.gradle.kts`), so that the API of every module is compared with the new
    release from then on.
 
+## The Gradle plugin
+
+The plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`) goes to the
+[Gradle Plugin Portal](https://plugins.gradle.org), not to Maven Central. **It is not published yet.**
+[.github/workflows/publish-gradle-plugin.yml](../.github/workflows/publish-gradle-plugin.yml) publishes it, and only
+when started by hand: a release does not publish the plugin, and a release without it is complete.
+
+It comes after the release because the plugin resolves `openapi-overlay` in its own version from Maven Central; the
+workflow checks that this version is there. It publishes the jar, the sources and javadoc jars, the POM and the Gradle
+module metadata, and attests their build provenance first. The plugin has no runtime dependencies, so it has no SBOM.
+
+One-time setup:
+
+1. Log in to the Plugin Portal with the GitHub account that owns the `treetrail` organization, and create an API key in
+   the profile, under "API Keys". The Portal reviews the first version by hand, which can take a few days, and
+   may ask for proof that the plugin ID's prefix `io.github.treetrail` is yours.
+2. Create the GitHub environment `gradle-plugin-portal` in this repository with you as required reviewer and a
+   deployment rule for tags `v*`. Do this before the first run on a tag: GitHub creates a missing environment
+   without these rules.
+3. Add the environment secrets `GRADLE_PUBLISH_KEY` and `GRADLE_PUBLISH_SECRET`.
+
+Publishing the version of a release:
+
+1. Optionally run the workflow on `main` (Actions → Publish Gradle plugin → Run workflow): a dry run that tests
+   the plugin and uploads its files as a workflow artifact, without publishing.
+2. Once the release is on Maven Central, run the workflow on the tag:
+   `gh workflow run publish-gradle-plugin.yml --ref vX.Y.Z`.
+3. Approve the `gradle-plugin-portal` deployment when the workflow asks.
+4. After the first version, remove "not published yet" from the README, `docs/openapi-overlays.md` and this section, and
+   name the version in the examples.
+
+A published version cannot be replaced; a broken one is fixed with a new version. The plugin declares that it supports
+the configuration cache, and the Portal rejects a later version that no longer declares it. `apiCompatibility` does
+not cover the plugin: compare its API by hand until there is a published version to compare with.
+
 ## API compatibility
 
-`./gradlew build` runs `apiCompatibility` in every published module: [japicmp](https://github.com/siom79/japicmp)
+`./gradlew build` runs `apiCompatibility` in every module published to Maven Central: [japicmp](https://github.com/siom79/japicmp)
 compares the module's public API with the release named by `treetrail.apiBaselineVersion` in `gradle.properties`
 and fails on binary or source incompatible changes. The `internal` package is not exported and not compared.
 Modules that are not in that release yet are listed in `treetrail.unreleasedModules` and skipped. A report is

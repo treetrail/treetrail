@@ -22,6 +22,7 @@ parsson = "1.1.9"
 rewrite-bom = "8.90.4"
 micrometer = "1.18.1"
 maven-publish = "0.37.0"
+plugin-publish = "2.2.1"
 cyclonedx = "3.6.1"
 japicmp = "0.27.0"
 # Not used directly: a constraint for the Guava that Error Prone, japicmp and the CycloneDX plugin bring
@@ -84,5 +85,6 @@ guava = { module = "com.google.guava:guava", version.ref = "guava" }
 [plugins]
 maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven-publish" }
 cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
+plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish" }
 errorprone = { id = "net.ltgt.errorprone", version.ref = "errorprone-plugin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

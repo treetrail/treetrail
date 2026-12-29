@@ -307,8 +307,8 @@ Jackson3OverlayResult result = Jackson3Overlays.applyTo(overlay, openApi);
 Jackson3OverlayDocuments.write(result.document(), Path.of("build/openapi.yaml"));
 ```
 
-The Gradle plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`, not published yet)
-applies overlays in a build, for example before [openapi-generator](https://openapi-generator.tech):
+The Gradle plugin `io.github.treetrail.openapi-overlay` applies overlays in a build, for example before
+[openapi-generator](https://openapi-generator.tech). **It is not published yet.**
 
 ```kotlin
 plugins {
@@ -335,7 +335,8 @@ openApiGenerate {
 Each entry gets a task `apply<Name>Overlay`, cacheable and compatible with the configuration cache, which writes
 `build/openapi-overlay/<name>/<input file name>`; `applyOverlays` runs them all. The overlay library runs in its
 own class loader (configuration `openApiOverlay`, by default the plugin's version of `openapi-overlay`), so its
-Jackson does not meet the Jackson of other plugins. Tested with Gradle 9.9 and 8.14.
+Jackson does not meet the Jackson of other plugins. It is resolved from the project's repositories, which therefore need
+`mavenCentral()`. The plugin needs Gradle 8.4 or later.
 
 [docs/openapi-overlays.md](docs/openapi-overlays.md) shows how to write RFC 9535 targets, recipes for common
 changes, how actions change a description, and what to watch for when coming from other tools.
