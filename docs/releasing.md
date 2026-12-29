@@ -17,7 +17,7 @@ For each of `jsonpath-core`, `jsonpath-jackson2`, `jsonpath-jackson3`, `jsonpath
 
 The jars, POMs, module files and SBOMs are reproducible: two builds of the same commit produce identical
 bytes, in GitHub Actions as well as locally. Only the javadoc jars also depend on the exact JDK build, whose
-`javadoc` tool adds its own scripts and styles. The SBOM's `metadata.timestamp` is the commit time of `HEAD` (or
+`javadoc` tool adds its own scripts and styles (not its fonts, which would add 4 MB to every module). The SBOM's `metadata.timestamp` is the commit time of `HEAD` (or
 `SOURCE_DATE_EPOCH`, if set), not the build time, and its only external reference is the repository URL: it
 does not name the Git remote of the clone or the workflow run that built it. Before publishing, the workflow
 attests the build provenance of all files (SLSA, GitHub artifact attestations) and afterwards checks that the
