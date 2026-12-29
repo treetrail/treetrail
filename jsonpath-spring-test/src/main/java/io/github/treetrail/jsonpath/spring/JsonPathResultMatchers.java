@@ -6,8 +6,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultMatcher;
 
 /**
- * MockMvc matchers for the nodes of one JSONPath expression. Created by
- * {@link TreetrailResultMatchers#jsonPath(String)}.
+ * MockMvc matchers for the nodes of one JSONPath expression. Created by {@link TreetrailResultMatchers}.
  */
 public final class JsonPathResultMatchers {
 

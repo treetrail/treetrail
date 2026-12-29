@@ -1,5 +1,7 @@
 package io.github.treetrail.jsonpath.spring;
 
+import io.github.treetrail.jsonpath.JsonPath;
+
 /**
  * JSONPath (RFC 9535) matchers for Spring MockMvc, the counterpart of
  * {@code MockMvcResultMatchers.jsonPath(...)}, which uses Jayway JsonPath.
@@ -16,6 +18,10 @@ package io.github.treetrail.jsonpath.spring;
  * <p>Unlike Jayway, a query always selects a list of nodes, so {@code value(...)} means "exactly one node
  * with this value" and {@code values(...)} "exactly these values in this order". The response body is
  * read as UTF-8 and parsed with {@link io.github.treetrail.jsonpath.JavaObjectModel#parse(String)}.
+ *
+ * <p>A query runs within {@linkplain io.github.treetrail.jsonpath.EvaluationLimits limits}. A run that exceeds
+ * one throws a {@link io.github.treetrail.jsonpath.JsonPathLimitExceededException}, whatever the check expects,
+ * and not an {@link AssertionError}: the check was not completed, so it neither passed nor failed.
  */
 public final class TreetrailResultMatchers {
 
@@ -28,6 +34,14 @@ public final class TreetrailResultMatchers {
      *         RFC 9535 query
      */
     public static JsonPathResultMatchers jsonPath(String expression) {
-        return new JsonPathResultMatchers(new JsonPathExpectation(expression));
+        return jsonPath(JsonPath.compile(expression));
+    }
+
+    /**
+     * Returns matchers for the nodes a compiled query selects in the response body: for a query with its own
+     * {@linkplain JsonPath#withLimits limits} or with function extensions.
+     */
+    public static JsonPathResultMatchers jsonPath(JsonPath path) {
+        return new JsonPathResultMatchers(new JsonPathExpectation(path));
     }
 }

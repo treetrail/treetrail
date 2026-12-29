@@ -1,5 +1,7 @@
 package io.github.treetrail.jsonpath.spring;
 
+import io.github.treetrail.jsonpath.JsonPath;
+
 /**
  * JSONPath (RFC 9535) checks for Spring's {@code WebTestClient}, the counterpart of
  * {@code BodyContentSpec.jsonPath(...)}, which uses Jayway JsonPath.
@@ -13,7 +15,7 @@ package io.github.treetrail.jsonpath.spring;
  *         .consumeWith(jsonPath("$.store.music").doesNotExist());
  * }</pre>
  *
- * <p>The checks mean the same as in {@link TreetrailResultMatchers}.
+ * <p>The checks mean the same as in {@link TreetrailResultMatchers}, also when a query exceeds a limit.
  */
 public final class TreetrailWebTestClient {
 
@@ -26,6 +28,14 @@ public final class TreetrailWebTestClient {
      *         RFC 9535 query
      */
     public static JsonPathBodyChecks jsonPath(String expression) {
-        return new JsonPathBodyChecks(new JsonPathExpectation(expression));
+        return jsonPath(JsonPath.compile(expression));
+    }
+
+    /**
+     * Returns checks for the nodes a compiled query selects in the response body: for a query with its own
+     * {@linkplain JsonPath#withLimits limits} or with function extensions.
+     */
+    public static JsonPathBodyChecks jsonPath(JsonPath path) {
+        return new JsonPathBodyChecks(new JsonPathExpectation(path));
     }
 }

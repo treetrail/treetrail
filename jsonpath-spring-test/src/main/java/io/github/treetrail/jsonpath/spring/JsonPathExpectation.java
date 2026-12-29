@@ -11,16 +11,16 @@ import org.jspecify.annotations.Nullable;
 /**
  * The checks behind the MockMvc and WebTestClient matchers, on a response body as text. Values are compared
  * as JSON values ({@link JavaObjectModel#jsonEquals}): numbers by value, objects by members.
+ *
+ * <p>A {@link io.github.treetrail.jsonpath.JsonPathLimitExceededException} passes through: it must not look
+ * like a query that selects nothing, nor like a failed check.
  */
 final class JsonPathExpectation {
 
-    private final String expression;
     private final JsonPath path;
 
-    /** Compiles the expression right away, so that a mistake in the test fails where it is written. */
-    JsonPathExpectation(String expression) {
-        this.expression = expression;
-        this.path = JsonPath.compile(expression);
+    JsonPathExpectation(JsonPath path) {
+        this.path = path;
     }
 
     void value(String body, @Nullable Object expected) {
@@ -71,7 +71,7 @@ final class JsonPathExpectation {
     }
 
     private AssertionError fail(String message) {
-        return new AssertionError("JSON path \"" + expression + "\": " + message);
+        return new AssertionError("JSON path \"" + path.expression() + "\": " + message);
     }
 
     private static String describe(NodeList<@Nullable Object> nodes) {

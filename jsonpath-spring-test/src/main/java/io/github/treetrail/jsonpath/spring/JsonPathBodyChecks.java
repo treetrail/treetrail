@@ -7,7 +7,7 @@ import org.springframework.test.web.reactive.server.EntityExchangeResult;
 
 /**
  * WebTestClient checks for the nodes of one JSONPath expression, for
- * {@code expectBody().consumeWith(...)}. Created by {@link TreetrailWebTestClient#jsonPath(String)}.
+ * {@code expectBody().consumeWith(...)}. Created by {@link TreetrailWebTestClient}.
  */
 public final class JsonPathBodyChecks {
 

@@ -9,6 +9,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Assertions on a JSON document. Created by {@link JsonPathAssertions#assertThatJson(String)}.
+ *
+ * <p>A query runs within {@linkplain io.github.treetrail.jsonpath.EvaluationLimits limits}. A run that exceeds
+ * one throws a {@link io.github.treetrail.jsonpath.JsonPathLimitExceededException}, whatever the assertion
+ * expects, and not an {@link AssertionError}: the assertion was not completed, so it neither passed nor failed.
  */
 public final class JsonAssert extends AbstractAssert<JsonAssert, String> {
 
@@ -26,26 +30,46 @@ public final class JsonAssert extends AbstractAssert<JsonAssert, String> {
      *         RFC 9535 query, a mistake in the test rather than a failed assertion
      */
     public NodeListAssert jsonPath(String expression) {
-        NodeList<@Nullable Object> nodes = JsonPath.compile(expression).query(document());
+        return jsonPath(JsonPath.compile(expression));
+    }
+
+    /**
+     * Selects the nodes of a compiled query and continues with assertions on their values: for a query with
+     * its own {@linkplain JsonPath#withLimits limits} or with function extensions.
+     */
+    public NodeListAssert jsonPath(JsonPath path) {
+        String expression = path.expression();
+        NodeList<@Nullable Object> nodes = path.query(document());
         return new NodeListAssert(nodes, expression).as(descriptionText().isEmpty() ? expression : descriptionText());
     }
 
     /** Verifies that the query selects at least one node. */
     public JsonAssert hasJsonPath(String expression) {
-        if (JsonPath.compile(expression).query(document()).isEmpty()) {
+        return hasJsonPath(JsonPath.compile(expression));
+    }
+
+    /** Verifies that the compiled query selects at least one node; see {@link #jsonPath(JsonPath)}. */
+    public JsonAssert hasJsonPath(JsonPath path) {
+        if (path.query(document()).isEmpty()) {
             throw failure(
-                    "Expected %s to select at least one node, but it selected none in:%n  %s", expression, actual);
+                    "Expected %s to select at least one node, but it selected none in:%n  %s",
+                    path.expression(), actual);
         }
         return this;
     }
 
     /** Verifies that the query selects no node. */
     public JsonAssert doesNotHaveJsonPath(String expression) {
-        NodeList<@Nullable Object> nodes = JsonPath.compile(expression).query(document());
+        return doesNotHaveJsonPath(JsonPath.compile(expression));
+    }
+
+    /** Verifies that the compiled query selects no node; see {@link #jsonPath(JsonPath)}. */
+    public JsonAssert doesNotHaveJsonPath(JsonPath path) {
+        NodeList<@Nullable Object> nodes = path.query(document());
         if (!nodes.isEmpty()) {
             throw failure(
                     "Expected %s to select no node, but it selected %s at %s",
-                    expression, nodes.values(), nodes.paths());
+                    path.expression(), nodes.values(), nodes.paths());
         }
         return this;
     }
