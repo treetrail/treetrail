@@ -26,7 +26,8 @@ public abstract class OverlaySpec implements Named {
 
     /**
      * Where the result goes, in the format of its file name ({@code .json} or YAML); by default
-     * {@code build/openapi-overlay/<name>/<input file name>}.
+     * {@code build/openapi-overlay/<name>/<input file name>}. To pass the result to another task, use the output of the
+     * task {@code apply<Name>Overlay}, which carries the task dependency; this property does not.
      */
     public abstract RegularFileProperty getOutput();
 

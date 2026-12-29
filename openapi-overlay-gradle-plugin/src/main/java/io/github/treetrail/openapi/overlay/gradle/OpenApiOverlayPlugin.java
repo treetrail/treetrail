@@ -11,6 +11,12 @@ import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.DependencyScopeConfiguration;
 import org.gradle.api.artifacts.ResolvableConfiguration;
+import org.gradle.api.attributes.AttributeContainer;
+import org.gradle.api.attributes.Bundling;
+import org.gradle.api.attributes.Category;
+import org.gradle.api.attributes.LibraryElements;
+import org.gradle.api.attributes.Usage;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.tasks.TaskProvider;
 
 /**
@@ -54,11 +60,22 @@ public class OpenApiOverlayPlugin implements Plugin<Project> {
                 })
                 .get();
         ResolvableConfiguration runtime = project.getConfigurations()
-                .resolvable(LIBRARY + "Runtime", c -> c.extendsFrom(library))
+                .resolvable(LIBRARY + "Runtime", c -> {
+                    c.setDescription("The class path of the OpenAPI Overlay library.");
+                    c.extendsFrom(library);
+                    c.attributes(attributes -> runtimeJars(attributes, project.getObjects()));
+                })
                 .get();
 
         NamedDomainObjectContainer<OverlaySpec> specs = project.getObjects().domainObjectContainer(OverlaySpec.class);
-        project.getExtensions().add("openApiOverlay", specs);
+        project.getExtensions().add(EXTENSION, specs);
+
+        // All tasks of the type, also those a build registers directly.
+        project.getTasks().withType(ApplyOverlay.class).configureEach(apply -> {
+            apply.getFailOnNoMatch().convention(false);
+            apply.getLenientMerge().convention(false);
+            apply.getRuntimeClasspath().from((Configuration) runtime);
+        });
 
         TaskProvider<?> all = project.getTasks().register("applyOverlays", task -> {
             task.setGroup("openapi");
@@ -82,10 +99,18 @@ public class OpenApiOverlayPlugin implements Plugin<Project> {
                         apply.getOutput().set(spec.getOutput());
                         apply.getFailOnNoMatch().set(spec.getFailOnNoMatch());
                         apply.getLenientMerge().set(spec.getLenientMerge());
-                        apply.getRuntimeClasspath().from((Configuration) runtime);
                     });
             all.configure(task1 -> task1.dependsOn(task));
         });
+    }
+
+    /** Requests the variant of the library for running it on the JVM: its jar and its runtime dependencies. */
+    private static void runtimeJars(AttributeContainer attributes, ObjectFactory objects) {
+        attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.class, Usage.JAVA_RUNTIME));
+        attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.class, Category.LIBRARY));
+        attributes.attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.class, Bundling.EXTERNAL));
+        attributes.attribute(
+                LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.class, LibraryElements.JAR));
     }
 
     /** Returns the name of the task for an entry: {@code petstore} → {@code applyPetstoreOverlay}. */

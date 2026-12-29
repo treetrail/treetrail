@@ -1,4 +1,4 @@
-// The modules published to Maven Central: license files in every jar, a CycloneDX SBOM, the API compatibility
+// The modules published to Maven Central: a CycloneDX SBOM, the API compatibility
 // check against the last release, and the POM.
 
 import com.vanniktech.maven.publish.JavaLibrary
@@ -16,9 +16,6 @@ plugins {
 val libs = versionCatalogs.named("libs")
 val treetrail = extensions.getByType<TreetrailExtension>()
 
-/** The repository on GitHub, named in the POM and the SBOM. */
-val repositoryUrl = "https://github.com/treetrail/treetrail"
-
 /**
  * The build's timestamp in seconds since the epoch: SOURCE_DATE_EPOCH if set, otherwise the commit time of
  * HEAD. Used where an output must contain a date, so that two builds of the same commit are identical.
@@ -26,14 +23,10 @@ val repositoryUrl = "https://github.com/treetrail/treetrail"
 val sourceDateEpoch: Provider<String> = providers.environmentVariable("SOURCE_DATE_EPOCH")
     .orElse(providers.exec { commandLine("git", "log", "-1", "--format=%ct") }.standardOutput.asText.map { it.trim() })
 
-// Every published jar (classes, sources, javadoc) carries the license and the notice. The javadoc jar is the
-// publishing plugin's own task type.
-val legalFiles = listOf("LICENSE", "NOTICE").map { rootProject.layout.projectDirectory.file(it) }
-tasks.withType<Jar>().configureEach {
-    metaInf { from(legalFiles) }
-}
+// The javadoc jar carries the license and the notice, like the other jars (treetrail.library-conventions). It is
+// the publishing plugin's own task type.
 tasks.withType<com.vanniktech.maven.publish.tasks.JavadocJar>().configureEach {
-    metaInf { from(legalFiles) }
+    metaInf { from(listOf("LICENSE", "NOTICE").map { rootProject.layout.projectDirectory.file(it) }) }
 }
 
 // A CycloneDX SBOM of the runtime dependencies, published next to the jar (classifier cyclonedx).
@@ -49,10 +42,10 @@ val sbom = tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
     includeBuildSystem.set(false)
     externalReferences.add(ExternalReference().apply {
         type = ExternalReference.Type.VCS
-        url = repositoryUrl
+        url = REPOSITORY_URL
     })
     // externalReferences is not a task input of the plugin.
-    inputs.property("vcsUrl", repositoryUrl)
+    inputs.property("vcsUrl", REPOSITORY_URL)
 
     // The plugin always writes the current time as metadata.timestamp and has no option for it.
     // Replace it with the commit time, so that the SBOM is reproducible like the jars.
@@ -157,35 +150,7 @@ mavenPublishing {
     configure(JavaLibrary(javadocJar = JavadocJar.Javadoc(), sourcesJar = true))
     publishToMavenCentral()
     signAllPublications()
-    pom {
-        name.set(project.name)
-        description.set(provider { project.description })
-        url.set(repositoryUrl)
-        inceptionYear.set("2026")
-        licenses {
-            license {
-                name.set("The Apache License, Version 2.0")
-                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
-                distribution.set("repo")
-            }
-        }
-        developers {
-            developer {
-                id.set("christoph-sens")
-                name.set("Christoph Sens")
-                url.set("https://github.com/christoph-sens")
-            }
-        }
-        scm {
-            url.set(repositoryUrl)
-            connection.set("scm:git:${repositoryUrl}.git")
-            developerConnection.set("scm:git:ssh://git@github.com/treetrail/treetrail.git")
-        }
-        issueManagement {
-            system.set("GitHub")
-            url.set("$repositoryUrl/issues")
-        }
-    }
+    pom { treetrail(project) }
 }
 
 // Release versions must be signed. Only the job of release.yml that tests a release builds one without the signing

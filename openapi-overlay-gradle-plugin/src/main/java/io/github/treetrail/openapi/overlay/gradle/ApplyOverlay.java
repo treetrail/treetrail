@@ -1,7 +1,14 @@
 package io.github.treetrail.openapi.overlay.gradle;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
@@ -21,8 +28,9 @@ import org.gradle.workers.WorkQueue;
 import org.gradle.workers.WorkerExecutor;
 
 /**
- * Applies overlays to an OpenAPI description. Registered by the plugin for each entry of {@code openApiOverlay};
- * it can also be registered directly.
+ * Applies overlays to an OpenAPI description. The plugin registers one for each entry of {@code openApiOverlay}. In a
+ * project with the plugin a build can also register it directly; it then sets {@link #getInput()},
+ * {@link #getOverlays()} and {@link #getOutput()}.
  */
 @CacheableTask
 public abstract class ApplyOverlay extends DefaultTask {
@@ -40,25 +48,41 @@ public abstract class ApplyOverlay extends DefaultTask {
     @PathSensitive(PathSensitivity.NAME_ONLY)
     public abstract ConfigurableFileCollection getOverlays();
 
-    /** The file names of {@link #getOverlays()} in order, so that reordering them reruns the task. */
+    /**
+     * The SHA-256 hashes of {@link #getOverlays()} in order, so that reordering them reruns the task: Gradle ignores the
+     * order of input files. Not their names, which can be the same in different directories.
+     */
     @Input
     public List<String> getOverlayOrder() {
-        List<String> names = new ArrayList<>();
+        List<String> hashes = new ArrayList<>();
         for (File file : getOverlays()) {
-            names.add(file.getName());
+            hashes.add(sha256(file.toPath()));
         }
-        return names;
+        return hashes;
+    }
+
+    private static String sha256(Path file) {
+        if (!Files.isRegularFile(file)) {
+            return ""; // The task then fails with a message that names the file.
+        }
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read the overlay " + file, e);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e); // Every Java platform has SHA-256.
+        }
     }
 
     /** The result, in the format of its file name. */
     @OutputFile
     public abstract RegularFileProperty getOutput();
 
-    /** Whether an action whose target selects no node fails the task. */
+    /** Whether an action whose target selects no node fails the task; default {@code false}. */
     @Input
     public abstract Property<Boolean> getFailOnNoMatch();
 
-    /** Whether incompatible values replace instead of failing. */
+    /** Whether incompatible values replace instead of failing; default {@code false}. */
     @Input
     public abstract Property<Boolean> getLenientMerge();
 

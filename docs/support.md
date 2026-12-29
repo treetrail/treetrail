@@ -21,6 +21,9 @@ incompatible changes ([docs/releasing.md](releasing.md#api-compatibility)).
   `jsonpath-spring-test` have no module descriptor, only an automatic module name, and one package each.
 - The Maven coordinates (`io.github.treetrail:jsonpath-*` and `io.github.treetrail:openapi-overlay*`) and the
   module names.
+- For the Gradle plugin, from its first published version on: the plugin ID `io.github.treetrail.openapi-overlay`, the
+  extension and the configuration `openApiOverlay`, the task names `apply<Name>Overlay` and `applyOverlays`, the default
+  output, and the types `OverlaySpec`, `ApplyOverlay` and `OpenApiOverlayPlugin`.
 - Java 17 as the minimum: every 1.x release runs on Java 17; a higher minimum needs a new major version.
 - Which nodes a query selects, as RFC 9535 defines it. A change counts as a fix if the old result contradicted
   RFC 9535, and is listed under **Fixed** in the changelog.
@@ -34,6 +37,8 @@ incompatible changes ([docs/releasing.md](releasing.md#api-compatibility)).
 Not API, and free to change in any release:
 
 - `io.github.treetrail.jsonpath.internal`, which `jsonpath-core` does not export.
+- In the Gradle plugin, `ApplyOverlayWork`, which is public only because Gradle requires it, and the values of
+  `ApplyOverlay.getOverlayOrder()`.
 - The text of exception messages, of `toString()` and of migration hints. Code that needs details of an error
   can use the exception's type and accessors, such as `JsonPathSyntaxException.position()`.
 - Speed and memory use, and the order of object members in models that have none, such as `HashMap`.
@@ -76,3 +81,7 @@ use your project's version. `jsonpath-jayway-functions` needs only the core.
 
 Other versions of the same major line are likely to work but are not tested. Dependabot proposes updates
 of the tested versions every week.
+
+The Gradle plugin `io.github.treetrail.openapi-overlay` runs on Gradle 8.4 or later; its tests run on 8.4 (with Java 17),
+8.14 (with Java 21) and 9.9 (with Java 25). A higher minimum Gradle version is noted in the changelog and comes at
+the earliest with a new minor version.

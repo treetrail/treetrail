@@ -1,4 +1,4 @@
-// The library modules: null safety, tests on Java 17, 21 and 25, and coverage minimums.
+// The library modules: null safety, tests on Java 17, 21 and 25, coverage minimums, and license files in every jar.
 
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
@@ -10,6 +10,11 @@ plugins {
 
 val libs = versionCatalogs.named("libs")
 val treetrail = extensions.create<TreetrailExtension>("treetrail")
+
+// Every jar (classes, sources, javadoc) carries the license and the notice.
+tasks.withType<Jar>().configureEach {
+    metaInf { from(listOf("LICENSE", "NOTICE").map { rootProject.layout.projectDirectory.file(it) }) }
+}
 
 // Null safety: every package is @NullMarked (JSpecify), so types are non-null unless annotated @Nullable,
 // and NullAway checks the main sources against that. JSpecify is a compile-time dependency only
