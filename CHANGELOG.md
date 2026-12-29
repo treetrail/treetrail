@@ -17,6 +17,11 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
   ([README](README.md#testing-with-assertj-and-spring),
   [#140](https://github.com/treetrail/treetrail/issues/140)).
 
+### Changed
+
+- The javadoc jars no longer contain the fonts that the JDK's `javadoc` adds, and shrink from about 4 MB to 0.1 to
+  0.35 MB each. The pages use the browser's fonts.
+
 ### Fixed
 
 - `match()` and `search()` no longer return false for a valid regular expression that exceeds a

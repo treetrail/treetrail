@@ -60,6 +60,9 @@ tasks.withType<Javadoc>().configureEach {
     // No generation date and a fixed language (not the system locale), so that the javadoc jar is
     // reproducible on every machine.
     (options as StandardJavadocDocletOptions).addBooleanOption("notimestamp", true)
+    // Without the 4 MB of fonts that JDK 25 adds to every javadoc jar: they were 95 % of a release, and Maven
+    // Central limits what an organization publishes per month. Browsers use their own fonts instead.
+    (options as StandardJavadocDocletOptions).addBooleanOption("-no-fonts", true)
     options.locale = "en"
     options.jFlags("-Duser.language=en", "-Duser.country=US")
 }
