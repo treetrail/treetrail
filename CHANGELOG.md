@@ -35,19 +35,23 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
 
 - `match()` and `search()` treat `^` and `$` as ordinary characters, as the I-Regexp grammar of
   [RFC 9485](https://www.rfc-editor.org/rfc/rfc9485) does, and no longer as anchors. `match(@, 'a$b')` now
-  matches the string `a$b`, and `search(@, '^a')` finds a literal `^a`. Queries that relied on anchors lose
-  nothing: `match()` is anchored anyway, and `search(@, '^a')` becomes `match(@, 'a.*')`. This fixes the one
-  deviation from the RFC that docs/conformance.md listed; the author of RFC 9485 confirmed the reading in
-  [#46](https://github.com/treetrail/treetrail/issues/46), and the Compliance Test Suite follows in
-  [jsonpath-compliance-test-suite#125](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite/pull/125).
+  matches the string `a$b`, and `search(@, '^a')` finds a literal `^a`. **Check queries that use them as
+  anchors:** in `match()`, which always compares the whole string, leave them out; `search(@, '^a')` becomes
+  `match(@, 'a(.|\\n|\\r)*')`, or `match(@, 'a.*')` if the strings have no line breaks. This fixes the one
+  deviation from the RFC that docs/conformance.md listed. The Compliance Test Suite expected anchors until
+  [jsonpath-compliance-test-suite#125](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite/pull/125)
+  corrected it; the reading was confirmed in [#46](https://github.com/treetrail/treetrail/issues/46).
+  ([#89](https://github.com/treetrail/treetrail/issues/89))
 
 ### Testing
 
-- The JSONPath Compliance Test Suite is updated to `20ebdcc` (2026-10-13): 715 instead of 706 cases, new ones
-  for name shorthands with a hyphen or a supplementary-plane character, trailing commas, lower-case hex
-  escapes, escaped control characters and comparisons of booleans with numbers. `jsonpath-core` and every
-  `JsonModel` of the testkit pass all of them without changes.
-  ([#106](https://github.com/treetrail/treetrail/issues/106))
+- The JSONPath Compliance Test Suite is updated to `9c3681e` (2026-12-09): 753 instead of 706 cases. New are
+  cases for name shorthands with a hyphen or a supplementary-plane character, trailing commas, escapes,
+  comparisons of booleans with numbers, Unicode string ordering and length, `^` and `$` as ordinary characters,
+  alternation in regular expressions, whitespace and malformed queries. Only `^` and `$` needed a change in
+  Treetrail. [docs/jayway-vs-rfc9535.md](docs/jayway-vs-rfc9535.md) is measured on the new suite.
+  ([#106](https://github.com/treetrail/treetrail/issues/106),
+  [#130](https://github.com/treetrail/treetrail/issues/130))
 
 ### Documentation
 
