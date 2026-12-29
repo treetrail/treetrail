@@ -56,10 +56,9 @@ public final class Node<N extends @Nullable Object> {
 
     @Override
     public boolean equals(@Nullable Object o) {
-        if (!(o instanceof Node)) {
+        if (!(o instanceof Node<?> other)) {
             return false;
         }
-        Node<?> other = (Node<?>) o;
         return Objects.equals(value, other.value) && path().equals(other.path());
     }
 
