@@ -13,12 +13,20 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
   `lastStep()`, `isRoot()` and `startsWith(ancestor)` navigate, and paths are `Comparable` in document order,
   so that a reversed sort removes array elements and nested nodes safely.
 - `NodeList.distinctPaths()`: the locations of the selected nodes, each once.
+- `JsonPath.values(document)` and `values(document, model)` return the selected values without computing their
+  locations: the same values as `query(...).values()`, with less time and memory
+  ([#80](https://github.com/treetrail/treetrail/issues/80), [benchmarks](docs/benchmarks.md#values-only)).
+  `exists` uses the same mode. Failures at a node keep their path: the query then runs again with locations.
+- `JsonModelTestKit.complianceTests` also checks that `values` and `exists` agree with `query`.
 - `JsonModelTestKit.contractTests` also checks that every node a query of the compliance suite selects is found
   again by its path.
 - New module `openapi-overlay`: applies OpenAPI Overlays 1.0, 1.1 and 1.2 to Jackson 2 trees, with RFC 9535
   targets, validation that reports every problem, `OverlayOptions` (fail on targets that select nothing, lenient
   merging, evaluation limits), the changes each action made, JSON and YAML I/O, and a command line
   ([README](README.md#openapi-overlays)).
+- New module `openapi-overlay-jackson3`: applies overlays to Jackson 3 trees with the same rules, changes and
+  warnings, and reads and writes them with the settings of `OverlayDocuments`. Trees are converted node by node,
+  keeping the type of every number and the scale of decimals ([#98](https://github.com/treetrail/treetrail/issues/98)).
 - New Gradle plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`): applies
   overlays in a build, for example before openapi-generator, in an isolated class loader
   ([README](README.md#openapi-overlays)).
