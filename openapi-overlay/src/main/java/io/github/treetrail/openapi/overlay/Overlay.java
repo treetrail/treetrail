@@ -7,6 +7,7 @@ import io.github.treetrail.jsonpath.JsonPathSyntaxException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -356,7 +357,7 @@ public final class Overlay {
                 }
                 result.put(entry.getKey(), action);
             }
-            return result;
+            return Collections.unmodifiableMap(result);
         }
 
         private @Nullable OverlayAction action(JsonNode action, int index, Map<String, JsonNode> reusable) {

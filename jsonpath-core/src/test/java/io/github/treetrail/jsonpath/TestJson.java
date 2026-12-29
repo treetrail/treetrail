@@ -31,10 +31,10 @@ final class TestJson {
                 }
             }
             sb.append('"');
-        } else if (value instanceof Map) {
+        } else if (value instanceof Map<?, ?> map) {
             sb.append('{');
             boolean first = true;
-            for (Map.Entry<?, ?> e : ((Map<?, ?>) value).entrySet()) {
+            for (Map.Entry<?, ?> e : map.entrySet()) {
                 if (!first) {
                     sb.append(',');
                 }

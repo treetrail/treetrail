@@ -176,9 +176,7 @@ class JsonParseTest {
         if (a instanceof Number && b instanceof Number) {
             return new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString())) == 0;
         }
-        if (a instanceof List && b instanceof List) {
-            List<?> la = (List<?>) a;
-            List<?> lb = (List<?>) b;
+        if (a instanceof List<?> la && b instanceof List<?> lb) {
             if (la.size() != lb.size()) {
                 return false;
             }
@@ -189,9 +187,7 @@ class JsonParseTest {
             }
             return true;
         }
-        if (a instanceof Map && b instanceof Map) {
-            Map<?, ?> ma = (Map<?, ?>) a;
-            Map<?, ?> mb = (Map<?, ?>) b;
+        if (a instanceof Map<?, ?> ma && b instanceof Map<?, ?> mb) {
             if (!ma.keySet().equals(mb.keySet())) {
                 return false;
             }
