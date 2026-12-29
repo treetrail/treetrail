@@ -10,17 +10,17 @@ measures behaviour rather than this one difference in notation.
 
 # Part 1: queries as written
 
-## Valid RFC 9535 queries: 459
+## Valid RFC 9535 queries: 483
 
 | Outcome | Cases |
 | --- | --- |
-| SAME | 86 |
+| SAME | 92 |
 | DIFFERENT_VALUES | 21 |
-| ONLY_RFC_ACCEPTS | 352 |
+| ONLY_RFC_ACCEPTS | 370 |
 
-## Invalid RFC 9535 queries: 247
+## Invalid RFC 9535 queries: 270
 
-Jayway accepts 132 of them.
+Jayway accepts 135 of them.
 
 ## DIFFERENT_VALUES
 
@@ -102,6 +102,7 @@ Jayway accepts 132 of them.
 | filter, less than or equal to number | `$[?@.a<=10]` | [{a=1, d=e}, {a=10, d=e}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, less than or equal to null | `$[?@.a<=null]` | [{a=null, d=e}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, less than or equal to true | `$[?@.a<=true]` | [{a=true, d=e}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| filter, less than or equal to true, number | `$[?@.a<=true]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, less than or equal to false | `$[?@.a<=false]` | [{a=false, d=e}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, greater than string, single quotes | `$[?@.a>'c']` | [{a=d, d=f}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, greater than string, double quotes | `$[?@.a>"c"]` | [{a=d, d=f}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
@@ -109,6 +110,7 @@ Jayway accepts 132 of them.
 | filter, greater than null | `$[?@.a>null]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, greater than true | `$[?@.a>true]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, greater than false | `$[?@.a>false]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| filter, greater than false, number | `$[?@.a>false]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, greater than or equal to string, single quotes | `$[?@.a>='c']` | [{a=c, d=f}, {a=d, d=f}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, greater than or equal to string, double quotes | `$[?@.a>="c"]` | [{a=c, d=f}, {a=d, d=f}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, greater than or equal to number | `$[?@.a>=10]` | [{a=10, d=e}, {a=20, d=f}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
@@ -180,6 +182,8 @@ Jayway accepts 132 of them.
 | filter, quoted False, single quotes | `$[?@.a=='False']` | [{a=False}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, quoted Null, double quotes | `$[?@.a=="Null"]` | [{a=Null}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | filter, quoted Null, single quotes | `$[?@.a=='Null']` | [{a=Null}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| filter, strings are ordered by Unicode scalar value | `$[?@ > '\uE000']` | [😀] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| filter, filter literals accept a raw supplementary character | `$[?@ == '😀']` | [😀] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | index selector, min exact index | `$[-9007199254740991]` | [] | Jayway: Failed to parse token in ArrayIndexOperation: -9007199254740991 |
 | index selector, max exact index | `$[9007199254740991]` | [] | Jayway: Failed to parse token in ArrayIndexOperation: 9007199254740991 |
 | slice selector, slice selector with everything omitted, short form | `$[:]` | [0, 1, 2, 3] | Jayway: Failed to parse SliceOperation: : |
@@ -205,6 +209,7 @@ Jayway accepts 132 of them.
 | functions, count, multiple-selector arg | `$[?count(@['a','d'])>1]` | [{a=[1], d=f}, {a=1, d=f}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, length, string data | `$[?length(@.a)>=2]` | [{a=ab}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, length, string data, unicode | `$[?length(@)==2]` | [☺☺, жж, 阿美] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, length, length counts a supplementary Unicode character once | `$[?length(@) == 1]` | [😀] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, length, array data | `$[?length(@.a)>=2]` | [{a=[1, 2, 3]}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, length, missing data | `$[?length(@.a)>=2]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, length, number arg | `$[?length(1)>=2]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
@@ -232,8 +237,17 @@ Jayway accepts 132 of them.
 | functions, match, escaped backslash before dot | `$[?match(@, 'a\\\\.c')]` | [a\ c] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, match, escaped left square bracket | `$[?match(@, 'a\\[.c')]` | [a[ c] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, match, escaped right square bracket | `$[?match(@, 'a[\\].]c')]` | [a.c, a]c] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
-| functions, match, explicit caret | `$[?match(@, '^ab.*')]` | [abc, ab] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
-| functions, match, explicit dollar | `$[?match(@, '.*bc$')]` | [abc] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, anchored at the start | `$[?match(@, 'bc')]` | [bc] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, anchored at the end | `$[?match(@, 'ab')]` | [ab] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, not matched before a trailing newline | `$[?match(@, 'ab')]` | [ab] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, alternation | `$[?match(@, 'ab\|cd')]` | [ab, cd] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, alternation, anchored at the start | `$[?match(@, 'ab\|cd')]` | [ab] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, alternation, anchored at the end | `$[?match(@, 'ab\|cd')]` | [cd] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, single-char escapes in character class | `$[?match(@, '[\\n\\r\\t\\-\\^]')]` | [\n, \r, \t, -, ^] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, caret is an ordinary character | `$[?match(@, '^ab.*')]` | [^abc, ^ab] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, dollar is an ordinary character | `$[?match(@, '.*bc$')]` | [abc$, xbc$] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, caret in the middle | `$[?match(@, 'a^b')]` | [a^b] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, match, dollar in the middle | `$[?match(@, 'a$b')]` | [a$b] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, search, at the end | `$[?search(@.a, 'a.*')]` | [{a=the end is ab}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, search, double quotes | `$[?search(@.a, "a.*")]` | [{a=the end is ab}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, search, at the start | `$[?search(@.a, 'a.*')]` | [{a=ab is at the start}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
@@ -255,6 +269,10 @@ Jayway accepts 132 of them.
 | functions, search, escaped backslash before dot | `$[?search(@, 'a\\\\.c')]` | [x a\ c y] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, search, escaped left square bracket | `$[?search(@, 'a\\[.c')]` | [x a[ c y] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, search, escaped right square bracket | `$[?search(@, 'a[\\].]c')]` | [x a.c y, x a]c y] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, search, caret is an ordinary character | `$[?search(@, '^b')]` | [a^bc] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, search, dollar is an ordinary character | `$[?search(@, 'b$')]` | [ab$c] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, search, alternation | `$[?search(@, 'ab\|cd')]` | [xabx, xcdx] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
+| functions, search, single-char escapes in character class | `$[?search(@, '[\\n\\r\\t\\-\\^]')]` | [a\nb, a\rb, a\tb, a-b, a^b] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, value, single-value nodelist | `$[?value(@.*)==4]` | [[4], {foo=4}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | functions, value, multi-value nodelist | `$[?value(@.*)==4]` | [] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
 | whitespace, filter, space between question mark and expression | `$[? @.a]` | [{a=b, d=e}] | Jayway: Could not parse token starting at position 1. Expected ?, ', 0-9, *  |
@@ -412,6 +430,8 @@ Jayway accepts 132 of them.
 | basic, no trailing whitespace | `$ ` |
 | basic, name shorthand, symbol | `$.&` |
 | basic, name shorthand, number | `$.1` |
+| basic, name shorthand, hyphen | `$.a-b` |
+| basic, function call outside filter selector | `$.a.length()` |
 | filter, relative non-singular query, index, equal | `$[?(@[0, 0]==42)]` |
 | filter, relative non-singular query, index, not equal | `$[?(@[0, 0]!=42)]` |
 | filter, relative non-singular query, index, less-or-equal | `$[?(@[0, 0]<=42)]` |
@@ -535,6 +555,7 @@ Jayway accepts 132 of them.
 | slice selector, end, leading 0 | `$[:01:]` |
 | slice selector, end, -0 | `$[:-0:]` |
 | slice selector, end, leading -0 | `$[:-01:]` |
+| whitespace, filter, trailing space after the final segment is invalid | `$.a ` |
 | whitespace, selectors, newline between dot and name | `$.\na` |
 | whitespace, selectors, tab between dot and name | `$.\ta` |
 | whitespace, selectors, return between dot and name | `$.\ra` |
@@ -544,17 +565,17 @@ Jayway accepts 132 of them.
 
 # Part 2: filters wrapped in parentheses for Jayway
 
-## Valid RFC 9535 queries: 459
+## Valid RFC 9535 queries: 483
 
 | Outcome | Cases |
 | --- | --- |
-| SAME | 176 |
-| DIFFERENT_VALUES | 82 |
-| ONLY_RFC_ACCEPTS | 201 |
+| SAME | 185 |
+| DIFFERENT_VALUES | 83 |
+| ONLY_RFC_ACCEPTS | 215 |
 
-## Invalid RFC 9535 queries: 247
+## Invalid RFC 9535 queries: 270
 
-Jayway accepts 142 of them.
+Jayway accepts 150 of them.
 
 ## DIFFERENT_VALUES
 
@@ -596,6 +617,7 @@ Jayway accepts 142 of them.
 | filter, equals number, decimal fraction, negative exponent | `$[?@.a==1.1e-2]` | [{a=0.011, d=e}] | [{a=0.011, d=e}, {a=0.011, d=g}] |
 | filter, equals, empty node list and empty node list | `$[?@.a == @.b]` | [{c=3}] | [] |
 | filter, object data | `$[?@<3]` | [1, 2] | [] |
+| filter, strings are ordered by Unicode scalar value | `$[?@ > '\uE000']` | [😀] | [] |
 | slice selector, slice selector with step | `$[1:6:2]` | [1, 3, 5] | [1, 2, 3, 4, 5] |
 | slice selector, negative step with default start | `$[:0:-1]` | [3, 2, 1] | [] |
 | slice selector, negative step with default end | `$[2::-1]` | [2, 1, 0] | [2, 3] |
@@ -694,6 +716,7 @@ Jayway accepts 142 of them.
 | functions, count, multiple-selector arg | `$[?count(@['a','d'])>1]` | [{a=[1], d=f}, {a=1, d=f}] | Jayway: Failed to parse filter: [?(count(@['a','d'])>1)], error on position: 3, char: c |
 | functions, length, string data | `$[?length(@.a)>=2]` | [{a=ab}] | Jayway: Failed to parse filter: [?(length(@.a)>=2)], error on position: 3, char: l |
 | functions, length, string data, unicode | `$[?length(@)==2]` | [☺☺, жж, 阿美] | Jayway: Failed to parse filter: [?(length(@)==2)], error on position: 3, char: l |
+| functions, length, length counts a supplementary Unicode character once | `$[?length(@) == 1]` | [😀] | Jayway: Failed to parse filter: [?(length(@) == 1)], error on position: 3, char: l |
 | functions, length, array data | `$[?length(@.a)>=2]` | [{a=[1, 2, 3]}] | Jayway: Failed to parse filter: [?(length(@.a)>=2)], error on position: 3, char: l |
 | functions, length, missing data | `$[?length(@.a)>=2]` | [] | Jayway: Failed to parse filter: [?(length(@.a)>=2)], error on position: 3, char: l |
 | functions, length, number arg | `$[?length(1)>=2]` | [] | Jayway: Failed to parse filter: [?(length(1)>=2)], error on position: 3, char: l |
@@ -721,8 +744,17 @@ Jayway accepts 142 of them.
 | functions, match, escaped backslash before dot | `$[?match(@, 'a\\\\.c')]` | [a\ c] | Jayway: Failed to parse filter: [?(match(@, 'a\\\\.c'))], error on position: 3, char: m |
 | functions, match, escaped left square bracket | `$[?match(@, 'a\\[.c')]` | [a[ c] | Jayway: Failed to parse filter: [?(match(@, 'a\\[.c'))], error on position: 3, char: m |
 | functions, match, escaped right square bracket | `$[?match(@, 'a[\\].]c')]` | [a.c, a]c] | Jayway: Failed to parse filter: [?(match(@, 'a[\\].]c'))], error on position: 3, char: m |
-| functions, match, explicit caret | `$[?match(@, '^ab.*')]` | [abc, ab] | Jayway: Failed to parse filter: [?(match(@, '^ab.*'))], error on position: 3, char: m |
-| functions, match, explicit dollar | `$[?match(@, '.*bc$')]` | [abc] | Jayway: Failed to parse filter: [?(match(@, '.*bc$'))], error on position: 3, char: m |
+| functions, match, anchored at the start | `$[?match(@, 'bc')]` | [bc] | Jayway: Failed to parse filter: [?(match(@, 'bc'))], error on position: 3, char: m |
+| functions, match, anchored at the end | `$[?match(@, 'ab')]` | [ab] | Jayway: Failed to parse filter: [?(match(@, 'ab'))], error on position: 3, char: m |
+| functions, match, not matched before a trailing newline | `$[?match(@, 'ab')]` | [ab] | Jayway: Failed to parse filter: [?(match(@, 'ab'))], error on position: 3, char: m |
+| functions, match, alternation | `$[?match(@, 'ab\|cd')]` | [ab, cd] | Jayway: Failed to parse filter: [?(match(@, 'ab\|cd'))], error on position: 3, char: m |
+| functions, match, alternation, anchored at the start | `$[?match(@, 'ab\|cd')]` | [ab] | Jayway: Failed to parse filter: [?(match(@, 'ab\|cd'))], error on position: 3, char: m |
+| functions, match, alternation, anchored at the end | `$[?match(@, 'ab\|cd')]` | [cd] | Jayway: Failed to parse filter: [?(match(@, 'ab\|cd'))], error on position: 3, char: m |
+| functions, match, single-char escapes in character class | `$[?match(@, '[\\n\\r\\t\\-\\^]')]` | [\n, \r, \t, -, ^] | Jayway: Failed to parse filter: [?(match(@, '[\\n\\r\\t\\-\\^]'))], error on position: 3, char: m |
+| functions, match, caret is an ordinary character | `$[?match(@, '^ab.*')]` | [^abc, ^ab] | Jayway: Failed to parse filter: [?(match(@, '^ab.*'))], error on position: 3, char: m |
+| functions, match, dollar is an ordinary character | `$[?match(@, '.*bc$')]` | [abc$, xbc$] | Jayway: Failed to parse filter: [?(match(@, '.*bc$'))], error on position: 3, char: m |
+| functions, match, caret in the middle | `$[?match(@, 'a^b')]` | [a^b] | Jayway: Failed to parse filter: [?(match(@, 'a^b'))], error on position: 3, char: m |
+| functions, match, dollar in the middle | `$[?match(@, 'a$b')]` | [a$b] | Jayway: Failed to parse filter: [?(match(@, 'a$b'))], error on position: 3, char: m |
 | functions, search, at the end | `$[?search(@.a, 'a.*')]` | [{a=the end is ab}] | Jayway: Failed to parse filter: [?(search(@.a, 'a.*'))], error on position: 3, char: s |
 | functions, search, double quotes | `$[?search(@.a, "a.*")]` | [{a=the end is ab}] | Jayway: Failed to parse filter: [?(search(@.a, "a.*"))], error on position: 3, char: s |
 | functions, search, at the start | `$[?search(@.a, 'a.*')]` | [{a=ab is at the start}] | Jayway: Failed to parse filter: [?(search(@.a, 'a.*'))], error on position: 3, char: s |
@@ -744,6 +776,10 @@ Jayway accepts 142 of them.
 | functions, search, escaped backslash before dot | `$[?search(@, 'a\\\\.c')]` | [x a\ c y] | Jayway: Failed to parse filter: [?(search(@, 'a\\\\.c'))], error on position: 3, char: s |
 | functions, search, escaped left square bracket | `$[?search(@, 'a\\[.c')]` | [x a[ c y] | Jayway: Failed to parse filter: [?(search(@, 'a\\[.c'))], error on position: 3, char: s |
 | functions, search, escaped right square bracket | `$[?search(@, 'a[\\].]c')]` | [x a.c y, x a]c y] | Jayway: Failed to parse filter: [?(search(@, 'a[\\].]c'))], error on position: 3, char: s |
+| functions, search, caret is an ordinary character | `$[?search(@, '^b')]` | [a^bc] | Jayway: Failed to parse filter: [?(search(@, '^b'))], error on position: 3, char: s |
+| functions, search, dollar is an ordinary character | `$[?search(@, 'b$')]` | [ab$c] | Jayway: Failed to parse filter: [?(search(@, 'b$'))], error on position: 3, char: s |
+| functions, search, alternation | `$[?search(@, 'ab\|cd')]` | [xabx, xcdx] | Jayway: Failed to parse filter: [?(search(@, 'ab\|cd'))], error on position: 3, char: s |
+| functions, search, single-char escapes in character class | `$[?search(@, '[\\n\\r\\t\\-\\^]')]` | [a\nb, a\rb, a\tb, a-b, a^b] | Jayway: Failed to parse filter: [?(search(@, '[\\n\\r\\t\\-\\^]'))], error on position: 3, char: s |
 | functions, value, single-value nodelist | `$[?value(@.*)==4]` | [[4], {foo=4}] | Jayway: Failed to parse filter: [?(value(@.*)==4)], error on position: 3, char: v |
 | functions, value, multi-value nodelist | `$[?value(@.*)==4]` | [] | Jayway: Failed to parse filter: [?(value(@.*)==4)], error on position: 3, char: v |
 | whitespace, filter, newline between question mark and expression | `$[?\n@.a]` | [{a=b, d=e}] | Jayway: Failed to parse filter: [?(\n@.a)], error on position: 3, char: \n |
@@ -856,6 +892,8 @@ Jayway accepts 142 of them.
 | basic, no trailing whitespace | `$ ` |
 | basic, name shorthand, symbol | `$.&` |
 | basic, name shorthand, number | `$.1` |
+| basic, name shorthand, hyphen | `$.a-b` |
+| basic, function call outside filter selector | `$.a.length()` |
 | filter, non-singular query in comparison, slice | `$[?@[0:0]==0]` |
 | filter, non-singular query in comparison, all children | `$[?@[*]==0]` |
 | filter, non-singular query in comparison, descendants | `$[?@..a==0]` |
@@ -888,8 +926,11 @@ Jayway accepts 142 of them.
 | filter, equals number, invalid minus no int digit | `$[?@.a==-.1]` |
 | filter, equals number, invalid 00 | `$[?@.a==00]` |
 | filter, equals number, invalid leading 0 | `$[?@.a==01]` |
+| filter, decimal literal with a leading zero is invalid | `$[?@ == 01.5]` |
 | filter, equals number, invalid no fractional digit | `$[?@.a==1.]` |
 | filter, equals number, invalid no fractional digit e | `$[?@.a==1.e1]` |
+| filter, not not exists | `$[?!!@.a]` |
+| filter, unpaired high surrogate escape in a filter literal is invalid | `$[?'\uD800' == '\uD800']` |
 | index selector, leading 0 | `$[01]` |
 | index selector, -0 | `$[-0]` |
 | index selector, leading -0 | `$[-01]` |
@@ -989,6 +1030,9 @@ Jayway accepts 142 of them.
 | slice selector, end, leading 0 | `$[:01:]` |
 | slice selector, end, -0 | `$[:-0:]` |
 | slice selector, end, leading -0 | `$[:-01:]` |
+| whitespace, filter, trailing space after the final segment is invalid | `$.a ` |
+| whitespace, filter, space inside a singular index segment is invalid | `$[?@[ 0 ] == 1]` |
+| whitespace, filter, space inside a singular name segment is invalid | `$[?@['a' ] == 1]` |
 | whitespace, selectors, newline between dot and name | `$.\na` |
 | whitespace, selectors, tab between dot and name | `$.\ta` |
 | whitespace, selectors, return between dot and name | `$.\ra` |
