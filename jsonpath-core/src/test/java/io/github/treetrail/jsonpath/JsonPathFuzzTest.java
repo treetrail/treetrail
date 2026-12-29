@@ -5,8 +5,17 @@ import com.code_intelligence.jazzer.mutation.annotation.NotNull;
 import com.code_intelligence.jazzer.mutation.annotation.WithUtf8Length;
 import io.github.treetrail.jsonpath.internal.IRegexp;
 import io.github.treetrail.jsonpath.internal.RegexTooLargeException;
+import io.github.treetrail.jsonpath.streaming.Buffering;
+import io.github.treetrail.jsonpath.streaming.NodeCursor;
+import io.github.treetrail.jsonpath.streaming.StreamingQuery;
+import io.github.treetrail.jsonpath.streaming.TestEvents;
 import io.github.treetrail.jsonpath.testkit.ComplianceCase;
 import io.github.treetrail.jsonpath.testkit.JsonModelTestKit;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.provider.Arguments;
@@ -51,6 +60,60 @@ class JsonPathFuzzTest {
             // documented: invalid expression, invalid JSON, limits exceeded
         }
         checkTime(start, expression + " on " + json);
+    }
+
+    /** A query on a stream selects what it selects on a tree, for every document both accept. */
+    @MethodSource("queries")
+    @FuzzTest
+    void streamAnyDocument(
+            @NotNull @WithUtf8Length(max = 500) String expression, @NotNull @WithUtf8Length(max = 5_000) String json) {
+        long start = System.nanoTime();
+        try {
+            JsonPath path = JsonPath.compile(expression).withLimits(LIMITS);
+            if (Buffering.of(path) == Buffering.WHOLE_DOCUMENT) {
+                return;
+            }
+            List<String> streamed = new ArrayList<>();
+            NodeCursor<Object> cursor = StreamingQuery.of(path).run(TestEvents.of(json));
+            while (cursor.next()) {
+                streamed.add(cursor.path());
+                if (streamed.size() % 2 == 0) {
+                    cursor.value();
+                }
+            }
+            checkTime(start, expression + " on " + json);
+            // The tree has one member for each name, and its parser may be stricter than the one of the stream.
+            Object document = JavaObjectModel.parse(json);
+            if (hasDuplicateNames(document, json)) {
+                return;
+            }
+            List<String> expected = new ArrayList<>(path.query(document).paths());
+            Collections.sort(expected);
+            Collections.sort(streamed);
+            if (!streamed.equals(expected)) {
+                throw new AssertionError(abbreviate(expression + " on " + json) + ": streaming selected " + streamed
+                        + ", query() " + expected);
+            }
+        } catch (JsonPathSyntaxException
+                | InvalidJsonException
+                | JsonPathEvaluationException
+                | UncheckedIOException expected) {
+            // documented: invalid expression, invalid JSON, limits exceeded
+        }
+        checkTime(start, expression + " on " + json);
+    }
+
+    /** Whether the text has more values than the tree that was read from it. */
+    private static boolean hasDuplicateNames(Object document, String json) {
+        int[] nodes = {0};
+        try {
+            TestEvents events = TestEvents.of(json);
+            events.next();
+            events.readValue(() -> nodes[0]++);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return nodes[0] != JsonPath.compile("$..*").query(document).size() + 1;
     }
 
     @MethodSource("regularExpressions")

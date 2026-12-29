@@ -37,6 +37,9 @@ incompatible changes ([docs/releasing.md](releasing.md#api-compatibility)).
 Not API, and free to change in any release:
 
 - `io.github.treetrail.jsonpath.internal`, which `jsonpath-core` does not export.
+- **Streaming, which is experimental:** the package `io.github.treetrail.jsonpath.streaming` in `jsonpath-core`, and
+  `Jackson2Events`, `Jackson3Events`, `GsonEvents`, `JsonpEvents` and `JsonEventsTestKit` in the other modules. They may
+  change incompatibly in a minor version, which the changelog says, until a later version declares them stable.
 - In the Gradle plugin, `ApplyOverlayWork`, which is public only because Gradle requires it, and the values of
   `ApplyOverlay.getOverlayOrder()`.
 - The text of exception messages, of `toString()` and of migration hints. Code that needs details of an error

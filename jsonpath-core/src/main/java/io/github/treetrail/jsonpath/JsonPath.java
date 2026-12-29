@@ -5,6 +5,7 @@ import io.github.treetrail.jsonpath.internal.Evaluator;
 import io.github.treetrail.jsonpath.internal.FunctionDefinition;
 import io.github.treetrail.jsonpath.internal.Located;
 import io.github.treetrail.jsonpath.internal.Parser;
+import io.github.treetrail.jsonpath.internal.QueryAccess;
 import io.github.treetrail.jsonpath.internal.ValuesEvaluator;
 import java.util.Collections;
 import java.util.List;
@@ -26,8 +27,15 @@ import org.jspecify.annotations.Nullable;
  * <p>Every run is bounded by {@link EvaluationLimits}, {@link EvaluationLimits#DEFAULT} unless
  * {@link #withLimits(EvaluationLimits)} sets others. For queries from untrusted sources, set limits that
  * fit the expected documents.
+ *
+ * <p>For documents too large to load, {@link io.github.treetrail.jsonpath.streaming.StreamingQuery} runs a query while the
+ * document is read.
  */
 public final class JsonPath {
+
+    static {
+        QueryAccess.set(path -> path.query);
+    }
 
     private final String expression;
     private final Ast.Query query;

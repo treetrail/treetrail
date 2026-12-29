@@ -10,6 +10,8 @@ for JSONPath.
 - **Works on the JSON tree you already have:** Jackson 2 and 3, Gson, JSON-P or plain Java objects,
   without conversion. The core needs nothing but the JDK and the JSpecify annotations (one small jar);
   other object models plug in through the small `JsonModel` interface.
+- **Works on documents too large to load:** a streaming query reads the JSON as it goes and holds only what
+  the query needs; see [Large documents as a stream](#large-documents-as-a-stream) (experimental).
 - **Safe with untrusted queries:** regular expressions in `match()` and `search()` follow
   [I-Regexp (RFC 9485)](https://www.rfc-editor.org/rfc/rfc9485) and run on an automaton without
   backtracking, in time linear in the input: `(a*)*b` on 100,000 characters finishes in milliseconds.
@@ -153,6 +155,41 @@ Compiled queries are immutable and thread-safe. Compile once, reuse often.
 Invalid queries throw a `JsonPathSyntaxException` with the position of the problem and an excerpt of
 the expression. If the document contains a value the model rejects, the query throws a
 `JsonPathEvaluationException` with the normalized path of the node and the original exception as cause.
+
+### Large documents as a stream
+
+A `StreamingQuery` runs while a parser reads the document, so the document never has to fit in memory. It finds the
+nodes one after the other:
+
+```java
+StreamingQuery query = StreamingQuery.of(JsonPath.compile("$.orders[*].id"));
+try (JsonParser parser = objectMapper.createParser(file)) {
+    NodeCursor<JsonNode> ids = query.run(Jackson2Events.of(parser));
+    while (ids.next()) {
+        System.out.println(ids.path() + ": " + ids.value()); // $['orders'][0]['id']: 17
+    }
+}
+```
+
+**This API is experimental:** it is not in a release yet, and may change in a minor version after that.
+
+- **Events from your library's parser:** `Jackson2Events`, `Jackson3Events`, `GsonEvents` and `JsonpEvents` read from
+  the parser you hand over, also from the middle of a document, and return values as the library's own nodes. For
+  another library, implement `JsonEvents`; `JsonEventsTestKit` in `jsonpath-model-testkit` checks it.
+- **Document order:** the cursor finds the nodes that `query` selects, in the order in which they are in the document.
+  For names in brackets (`$['b','a']`), several selectors, `..` and negative steps, RFC 9535 has another order.
+- **What a query holds** depends on its syntax; `Buffering.of(path)` tells:
+
+  | | Holds | Examples |
+  | --- | --- | --- |
+  | `NONE` | nothing | `$.orders[*].id`, `$..id`, `$[0:10]` |
+  | `BOUNDED` | each value a filter tests, one at a time, and the last elements for indices from the end | `$.orders[?@.total > 100]`, `$[-1]` |
+  | `WHOLE_DOCUMENT` | possibly everything, so `StreamingQuery.of` rejects it | `$.items[?@.price < $.limit]`, `$[::-2]` |
+
+  A run stops with a `JsonPathLimitExceededException` instead of holding more than `withMaxBufferedNodes(...)`
+  allows. `$..[?@.id]` tests every value in the document, the largest too: `$.orders[?@.id]` holds less.
+- **Several gigabytes:** the limits below apply here too. A run on a document with tens of millions of values can reach
+  the default for visited nodes; raise it with `JsonPath.withLimits`.
 
 ### Queries from untrusted sources
 

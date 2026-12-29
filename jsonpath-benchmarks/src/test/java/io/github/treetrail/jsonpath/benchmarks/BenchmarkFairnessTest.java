@@ -13,6 +13,7 @@ import net.sf.saxon.s9api.XdmValue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openjdk.jmh.annotations.Param;
 
 /**
@@ -72,6 +73,17 @@ class BenchmarkFairnessTest {
             theirList.add(theirResult);
         }
         assertThat(ourResult).asInstanceOf(LIST).isNotEmpty().isEqualTo(theirList);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"definite", "wildcard", "filter", "descendant"})
+    void streamAndTreeSelectTheSameValues(String query) throws Exception {
+        StreamingBenchmark benchmark = new StreamingBenchmark();
+        benchmark.query = query;
+        benchmark.books = books();
+        benchmark.setup();
+
+        assertThat(benchmark.stream()).isNotEmpty().containsExactlyInAnyOrderElementsOf(benchmark.tree());
     }
 
     @ParameterizedTest
