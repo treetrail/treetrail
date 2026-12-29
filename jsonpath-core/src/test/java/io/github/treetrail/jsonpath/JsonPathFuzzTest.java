@@ -4,6 +4,7 @@ import com.code_intelligence.jazzer.junit.FuzzTest;
 import com.code_intelligence.jazzer.mutation.annotation.NotNull;
 import com.code_intelligence.jazzer.mutation.annotation.WithUtf8Length;
 import io.github.treetrail.jsonpath.internal.IRegexp;
+import io.github.treetrail.jsonpath.internal.RegexTooLargeException;
 import io.github.treetrail.jsonpath.testkit.ComplianceCase;
 import io.github.treetrail.jsonpath.testkit.JsonModelTestKit;
 import java.util.Optional;
@@ -57,10 +58,14 @@ class JsonPathFuzzTest {
     void matchAnyRegularExpression(
             @NotNull @WithUtf8Length(max = 500) String pattern, @NotNull @WithUtf8Length(max = 5_000) String subject) {
         long start = System.nanoTime();
-        Optional<IRegexp> regexp = IRegexp.compile(pattern);
-        if (regexp.isPresent()) {
-            regexp.get().matches(subject);
-            regexp.get().find(subject);
+        try {
+            Optional<IRegexp> regexp = IRegexp.compile(pattern);
+            if (regexp.isPresent()) {
+                regexp.get().matches(subject);
+                regexp.get().find(subject);
+            }
+        } catch (RegexTooLargeException expected) {
+            // documented: valid, but beyond a limit
         }
         checkTime(start, pattern + " on " + subject);
     }
@@ -115,7 +120,10 @@ class JsonPathFuzzTest {
                 Arguments.of("[\\p{L}\\p{Nd}_-]{1,64}", "user_42"),
                 Arguments.of("(x{2,3}|y?)*z", "xxyxxxz"),
                 // Found by fuzzing in CI: took 46 s before repetitions of nothing were skipped.
-                Arguments.of("(a|b)*a(){00000001390468697}", "C"));
+                Arguments.of("(a|b)*a(){00000001390468697}", "C"),
+                Arguments.of("(a{1000}){1000}", "a"),
+                Arguments.of("(){99999999999}a{0,99999999999}", "a"),
+                Arguments.of("(".repeat(101) + "a" + ")".repeat(101), "a"));
     }
 
     private static Stream<ComplianceCase> validCases() {

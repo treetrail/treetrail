@@ -52,7 +52,8 @@ public final class JsonPathCompiler {
      * Compiles a query.
      *
      * @throws JsonPathSyntaxException if {@code expression} is not a valid query, including calls of unknown
-     *     functions and calls whose arguments do not fit the declared parameter types
+     *     functions and calls whose arguments do not fit the declared parameter types, or contains a regular
+     *     expression that is too large
      * @throws NullPointerException if {@code expression} is null
      */
     public JsonPath compile(String expression) {

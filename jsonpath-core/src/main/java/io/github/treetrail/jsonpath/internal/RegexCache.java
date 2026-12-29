@@ -3,6 +3,7 @@ package io.github.treetrail.jsonpath.internal;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The compiled patterns that one {@code match()} or {@code search()} call of a query read from documents,
@@ -21,34 +22,58 @@ final class RegexCache {
     /** Maximum number of automaton instructions of the expressions per call. */
     static final long MAX_INSTRUCTIONS = 2L * IRegexp.MAX_PROGRAM_SIZE;
 
-    private final Map<String, Optional<IRegexp>> entries = new ConcurrentHashMap<>();
+    /** What compiling a pattern gave: the expression, empty if it is invalid, or the limit it exceeds. */
+    private record Outcome(
+            Optional<IRegexp> regexp, @Nullable RegexTooLargeException tooLarge) {
+
+        static Outcome of(String pattern) {
+            try {
+                return new Outcome(IRegexp.compile(pattern), null);
+            } catch (RegexTooLargeException e) {
+                return new Outcome(Optional.empty(), e);
+            }
+        }
+
+        Optional<IRegexp> get() {
+            if (tooLarge != null) {
+                throw tooLarge;
+            }
+            return regexp;
+        }
+    }
+
+    private final Map<String, Outcome> entries = new ConcurrentHashMap<>();
 
     /** Instructions of the expressions in {@link #entries}; guarded by the lock. */
     private long instructions;
 
-    /** Returns the compiled expression, or empty if {@code regexp} is not a valid I-Regexp. */
+    /**
+     * Returns the compiled expression, or empty if {@code regexp} is not a valid I-Regexp.
+     *
+     * @throws RegexTooLargeException if {@code regexp} is valid, but exceeds a limit
+     */
     Optional<IRegexp> get(String regexp) {
-        Optional<IRegexp> cached = entries.get(regexp);
+        Outcome cached = entries.get(regexp);
         if (cached != null) {
-            return cached;
+            return cached.get();
         }
-        Optional<IRegexp> compiled = IRegexp.compile(regexp);
-        long weight = compiled.map(r -> (long) r.programSize()).orElse(1L);
+        Outcome compiled = Outcome.of(regexp);
+        long weight = compiled.regexp().map(r -> (long) r.programSize()).orElse(1L);
         synchronized (this) {
             if (entries.size() >= MAX_ENTRIES || instructions + weight > MAX_INSTRUCTIONS) {
-                for (Optional<IRegexp> evicted : entries.values()) {
-                    evicted.ifPresent(IRegexp::retire);
+                for (Outcome evicted : entries.values()) {
+                    evicted.regexp().ifPresent(IRegexp::retire);
                 }
                 entries.clear();
                 instructions = 0;
             }
-            Optional<IRegexp> concurrent = entries.putIfAbsent(regexp, compiled);
+            Outcome concurrent = entries.putIfAbsent(regexp, compiled);
             if (concurrent != null) {
-                return concurrent;
+                return concurrent.get();
             }
             instructions += weight;
         }
-        return compiled;
+        return compiled.get();
     }
 
     /** Number of cached expressions; for tests. */

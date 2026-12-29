@@ -45,7 +45,8 @@ public final class JsonPath {
     /**
      * Compiles a query.
      *
-     * @throws JsonPathSyntaxException if {@code expression} is not a valid RFC 9535 query
+     * @throws JsonPathSyntaxException if {@code expression} is not a valid RFC 9535 query, or contains a regular
+     *     expression that is too large
      * @throws NullPointerException if {@code expression} is null
      */
     public static JsonPath compile(String expression) {

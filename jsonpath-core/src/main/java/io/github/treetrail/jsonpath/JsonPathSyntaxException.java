@@ -1,7 +1,8 @@
 package io.github.treetrail.jsonpath;
 
 /**
- * Thrown when a JSONPath expression is not a valid RFC 9535 query.
+ * Thrown when a JSONPath expression is not a valid RFC 9535 query, or exceeds a limit for compiling queries:
+ * on the nesting of filters, on integers and exponents, or on the size of a regular expression.
  *
  * <p>The message shows the reason and an excerpt of at most 60 characters around
  * the problem with a caret under it, so that long expressions do not end up in logs in full:

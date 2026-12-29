@@ -38,8 +38,8 @@ five; Treetrail knows more only where a `JsonPathCompiler` is given them as `Fun
   version, from tables generated from the Unicode Character Database
   (`scripts/GenerateUnicodeCategories.java`), not from the JDK, whose Unicode version differs (13.0 on
   Java 17, 15.0 on Java 21). A new Unicode version can change matches and is noted in the changelog.
-- **Invalid regular expressions** make `match()` and `search()` return false, as the RFC requires. That
-  includes expressions beyond the limits below.
+- **Invalid regular expressions** make `match()` and `search()` return false, as the RFC requires. A valid
+  one beyond the [limits](#limits) below is an error instead: false would claim that it does not match.
 - **Results** are node lists and may contain the same node more than once (`$[0,0]`). Each node has a
   normalized path (section 2.7). A member whose value is JSON `null` is a node with a `null` value,
   unlike a missing member, which selects nothing.
@@ -51,8 +51,8 @@ five; Treetrail knows more only where a `JsonPathCompiler` is given them as `Fun
 | Nesting of filters, parentheses and function calls | 64 | `JsonPathSyntaxException` |
 | Integers in index and slice selectors | ±(2^53 − 1) | `JsonPathSyntaxException` |
 | Exponent of number literals | what `BigDecimal` accepts (about ±2^31) | `JsonPathSyntaxException` |
-| Size of a regular expression | 20,000 automaton instructions, e.g. `(a{1000}){1000}` exceeds it | Invalid: `match()` and `search()` return false |
-| Nesting of groups in a regular expression | 100 | Invalid: `match()` and `search()` return false |
+| Size of a regular expression | 20,000 automaton instructions, e.g. `a{20000}` and `(a{1000}){1000}` exceed it | In the query: `JsonPathSyntaxException`. From the document: `JsonPathLimitExceededException` |
+| Nesting of groups in a regular expression | 100 | The same |
 | Cached deterministic states per regular expression and mode | 2,000, and about 1 MiB of memory | Matching continues without caching further states: slower, still linear |
 | Memory of all cached regex automata together | about 8 MiB | All cached automata are discarded and rebuilt on demand |
 | Cached compiled regular expressions from documents, per `match()` or `search()` call of a query | 64 expressions or 40,000 instructions | That call's cache is cleared and refilled |

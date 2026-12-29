@@ -4,6 +4,7 @@ import io.github.treetrail.jsonpath.FunctionArguments;
 import io.github.treetrail.jsonpath.FunctionType;
 import io.github.treetrail.jsonpath.FunctionValue;
 import io.github.treetrail.jsonpath.JsonKind;
+import io.github.treetrail.jsonpath.JsonPathLimitExceededException;
 import io.github.treetrail.jsonpath.internal.Ast.FunctionCall;
 import io.github.treetrail.jsonpath.internal.Ast.Literal;
 import io.github.treetrail.jsonpath.internal.FunctionDefinition.LogicalFunction;
@@ -63,6 +64,8 @@ public final class Functions {
     /**
      * Returns the call itself, or for {@code match()} and {@code search()} a call that compiles its pattern
      * once: here for a literal pattern, otherwise in a cache of its own for the patterns from documents.
+     *
+     * @throws RegexTooLargeException if a literal pattern exceeds a limit
      */
     public static FunctionCall specialize(FunctionCall call) {
         FunctionDefinition function = call.function();
@@ -95,7 +98,12 @@ public final class Functions {
                 || regexp.kind() != JsonKind.STRING) {
             return false;
         }
-        Optional<IRegexp> compiled = patterns.apply(regexp.string());
+        Optional<IRegexp> compiled;
+        try {
+            compiled = patterns.apply(regexp.string());
+        } catch (RegexTooLargeException e) {
+            throw new JsonPathLimitExceededException(e.getMessage());
+        }
         if (compiled.isEmpty()) {
             return false;
         }

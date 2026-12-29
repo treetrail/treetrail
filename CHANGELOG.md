@@ -12,6 +12,17 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
   overlays in a build, for example before openapi-generator, in an isolated class loader
   ([README](README.md#openapi-overlays)).
 
+### Fixed
+
+- `match()` and `search()` no longer return false for a valid regular expression that exceeds a
+  [limit](docs/conformance.md#limits), such as `.{1,20000}` or one with more than 100 nested groups: the result was
+  wrong, and `!match(...)` selected nodes it should not. **Such queries now fail.** With the expression in the
+  query, `JsonPath.compile` throws a `JsonPathSyntaxException`; if it comes from the document, the run throws a
+  `JsonPathLimitExceededException`. Invalid expressions still give false, as RFC 9535 requires.
+  ([#139](https://github.com/treetrail/treetrail/issues/139))
+- Quantifiers above 2^31 − 1 are read like any other. They were taken for invalid; now they are too large, or
+  valid if they repeat nothing, as in `(){9999999999}`.
+
 ## 1.1.0 – 2026-12-29
 
 `match()` and `search()` now treat `^` and `$` as ordinary characters, as RFC 9485 defines them: check queries

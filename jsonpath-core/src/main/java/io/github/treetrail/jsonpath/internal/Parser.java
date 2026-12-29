@@ -416,7 +416,11 @@ public final class Parser {
         for (int i = 0; i < arguments.size(); i++) {
             checkArgument(arguments.get(i), function.parameters().get(i), positions.get(i));
         }
-        return Functions.specialize(new FunctionCall(function, List.copyOf(arguments)));
+        try {
+            return Functions.specialize(new FunctionCall(function, List.copyOf(arguments)));
+        } catch (RegexTooLargeException e) {
+            throw error(e.getMessage(), positions.get(1));
+        }
     }
 
     /** An argument is parsed as a logical expression; a bare operand is unwrapped. */

@@ -19,7 +19,8 @@ import org.jspecify.annotations.Nullable;
  * compared. It also stops queries on plain Java objects that contain themselves, which would otherwise
  * be infinitely deep.
  *
- * <p>A query that exceeds a limit fails with a {@link JsonPathLimitExceededException}.
+ * <p>A query that exceeds a limit fails with a {@link JsonPathLimitExceededException}. So does one that reads a
+ * too large regular expression from the document; the limits on regular expressions are fixed.
  *
  * <p>Instances are immutable.
  */
