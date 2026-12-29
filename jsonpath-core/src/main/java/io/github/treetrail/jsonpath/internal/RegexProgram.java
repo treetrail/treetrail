@@ -37,7 +37,7 @@ final class RegexProgram {
     /**
      * Compiles a syntax tree.
      *
-     * @throws InvalidRegexp if the automaton would exceed {@link IRegexp#MAX_PROGRAM_SIZE} instructions
+     * @throws RegexTooLargeException if the automaton would exceed {@link IRegexp#MAX_PROGRAM_SIZE} instructions
      */
     static RegexProgram compile(RegexTree tree) {
         Builder builder = new Builder();
@@ -63,7 +63,7 @@ final class RegexProgram {
 
         int add(int op, int nextPc, int altPc, CharSet set) {
             if (ops.size() >= IRegexp.MAX_PROGRAM_SIZE) {
-                throw new InvalidRegexp();
+                throw new RegexTooLargeException(IRegexp.MAX_PROGRAM_SIZE + " automaton instructions");
             }
             ops.add(op);
             next.add(nextPc);

@@ -1,6 +1,8 @@
 package io.github.treetrail.jsonpath.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.treetrail.jsonpath.JsonPath;
 import java.util.ArrayList;
@@ -18,6 +20,17 @@ class RegexCacheTest {
         assertThat(cache.get("a+").orElseThrow()).isSameAs(cache.get("a+").orElseThrow());
         assertThat(cache.get("(")).isEmpty();
         assertThat(cache.size()).isEqualTo(2);
+    }
+
+    @Test
+    void compilesAnExpressionThatIsTooLargeOnlyOnce() {
+        RegexCache cache = new RegexCache();
+
+        Throwable first = catchThrowable(() -> cache.get("a{20000}"));
+        assertThat(first).isInstanceOf(RegexTooLargeException.class);
+        assertThatThrownBy(() -> cache.get("a{20000}")).isSameAs(first);
+        assertThat(cache.size()).isEqualTo(1);
+        assertThat(cache.instructions()).isEqualTo(1);
     }
 
     @Test

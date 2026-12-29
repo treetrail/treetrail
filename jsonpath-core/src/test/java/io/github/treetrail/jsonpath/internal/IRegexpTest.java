@@ -1,9 +1,11 @@
 package io.github.treetrail.jsonpath.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Random;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -64,7 +66,10 @@ class IRegexpTest {
                 "\\b",
                 "[a-\\p{L}]",
                 "{1}",
-                "a{99999999999}"
+                "a{,2}",
+                "a{99999999999,99999999998}",
+                "a{99999999999",
+                "(a{1000}){1000})"
             })
     void rejectsExpressionsOutsideIRegexp(String regexp) {
         assertThat(IRegexp.compile(regexp)).isEmpty();
@@ -150,7 +155,38 @@ class IRegexpTest {
     @Test
     void rejectsExpressionsThatExpandTooMuch() {
         assertThat(IRegexp.compile("a{1000}")).isPresent();
-        assertThat(IRegexp.compile("(a{1000}){1000}")).isEmpty();
+        for (String regexp : List.of(
+                "(a{1000}){1000}",
+                "a{20000}",
+                "a{0,10000}",
+                "a{99999999999}",
+                "a{0,99999999999}",
+                "a{99999999999,}",
+                "a{99999999998,99999999999}",
+                "(|){99999999999}")) {
+            assertThatThrownBy(() -> IRegexp.compile(regexp))
+                    .as(regexp)
+                    .isInstanceOf(RegexTooLargeException.class)
+                    .hasMessageContaining("more than 20000 automaton instructions");
+        }
+    }
+
+    @Test
+    void readsQuantifiersOfAnyLength() {
+        String zeros = "0".repeat(1_000_000);
+        String nines = "9".repeat(1_000_000);
+
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> {
+            assertThat(IRegexp.compile("a{" + zeros + "2}").orElseThrow().matches("aa"))
+                    .isTrue();
+            assertThat(IRegexp.compile("a{" + zeros + "}").orElseThrow().matches(""))
+                    .isTrue();
+            assertThat(IRegexp.compile("(){" + nines + "}b").orElseThrow().matches("b"))
+                    .isTrue();
+            assertThat(IRegexp.compile("a{" + nines + "," + nines.substring(1) + "}"))
+                    .isEmpty();
+            assertThatThrownBy(() -> IRegexp.compile("a{" + nines + "}")).isInstanceOf(RegexTooLargeException.class);
+        });
     }
 
     /** Found by the CI fuzzer: repeating an empty group did not grow the program, so nothing stopped it. */
@@ -174,8 +210,25 @@ class IRegexpTest {
 
     @Test
     void rejectsDeeplyNestedGroups() {
-        assertThat(IRegexp.compile("(".repeat(10_000) + "a" + ")".repeat(10_000)))
-                .isEmpty();
+        assertThat(IRegexp.compile(nested(100, "a")).orElseThrow().matches("a")).isTrue();
+        assertThat(IRegexp.compile("(a)".repeat(1_000))).isPresent();
+        for (int depth : new int[] {101, 10_000, 1_000_000}) {
+            assertThatThrownBy(() -> IRegexp.compile(nested(depth, "a")))
+                    .isInstanceOf(RegexTooLargeException.class)
+                    .hasMessageContaining("more than 100 nested groups");
+        }
+    }
+
+    @Test
+    void findsMistakesBeyondTheNestingLimit() {
+        assertThat(IRegexp.compile(nested(1_000, "[b-a]"))).isEmpty();
+        assertThat(IRegexp.compile(nested(1_000, "a") + ")")).isEmpty();
+        assertThat(IRegexp.compile(nested(1_000, "a") + "**")).isEmpty();
+        assertThat(IRegexp.compile("(".repeat(1_000_000))).isEmpty();
+    }
+
+    private static String nested(int depth, String regexp) {
+        return "(".repeat(depth) + regexp + ")".repeat(depth);
     }
 
     @Test

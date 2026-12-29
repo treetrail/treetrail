@@ -27,8 +27,9 @@ import org.jspecify.annotations.Nullable;
  * {@link RegexCache} for the patterns it reads from documents.
  *
  * <p>Expressions that expand into more than {@link #MAX_PROGRAM_SIZE} instructions, for example
- * through large counted repetitions such as {@code (a{1000}){1000}}, are rejected like invalid
- * expressions (RFC 9485, section 8, allows implementations to set such limits).
+ * through large counted repetitions such as {@code (a{1000}){1000}}, and expressions with more than
+ * {@link #MAX_NESTING} nested groups are rejected (RFC 9485, section 8, allows implementations to set such
+ * limits), but not as invalid: {@link #compile} throws a {@link RegexTooLargeException} for them.
  *
  * <p>{@link RegexParser} builds a {@link RegexTree}, {@link RegexProgram} compiles it into the automaton,
  * and {@link LazyDfa} runs it, with {@link RegexSimulation} as the fallback. This class holds the memory
@@ -39,7 +40,7 @@ public final class IRegexp {
     /** Maximum number of automaton instructions per expression. */
     static final int MAX_PROGRAM_SIZE = 20_000;
 
-    /** Maximum nesting of groups, to bound recursion on hostile input. */
+    /** Maximum nesting of groups, to bound the recursion over the syntax tree on hostile input. */
     static final int MAX_NESTING = 100;
 
     /** Approximate memory, in bytes, that one automaton (one expression in one mode) may hold. */
@@ -72,6 +73,8 @@ public final class IRegexp {
      * Returns the compiled expression, or empty if {@code regexp} is not a valid I-Regexp. The caller holds
      * it: a query for a literal pattern, a {@link RegexCache} for patterns from documents. Its automata count
      * against the shared memory budget.
+     *
+     * @throws RegexTooLargeException if {@code regexp} is valid, but exceeds a limit
      */
     public static Optional<IRegexp> compile(String regexp) {
         IRegexp compiled;

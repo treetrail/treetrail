@@ -173,10 +173,11 @@ JsonPath path = JsonPath.compile(untrustedExpression)
 A run that exceeds a limit throws a `JsonPathLimitExceededException`. A run on an interrupted thread
 stops with a `JsonPathEvaluationException` and leaves the interrupt status set, so `Future.cancel(true)`
 can bound a query by time. Compiling is bounded as well: filters nest at most 64 levels deep, and
-regular expressions are limited in size. Regular expressions may also come from the document, as in
-`match(@.value, @.pattern)`; each such call in a query keeps its own bounded cache of compiled
-expressions, so documents read by one query cannot displace another query's, and the automata of all
-expressions share about 8 MiB, however many different expressions documents contain (see
+regular expressions are limited in size; a query beyond that fails with a `JsonPathSyntaxException`.
+Regular expressions may also come from the document, as in `match(@.value, @.pattern)`; one that is too
+large stops the run with a `JsonPathLimitExceededException`. Each such call in a query keeps its own bounded
+cache of compiled expressions, so documents read by one query cannot displace another query's, and the
+automata of all expressions share about 8 MiB, however many different expressions documents contain (see
 [docs/conformance.md](docs/conformance.md#limits)).
 
 ### Function extensions
