@@ -202,12 +202,12 @@ public final class JavaObjectModel implements JsonModel<@Nullable Object> {
 
     @Override
     public int size(@Nullable Object array) {
-        return array instanceof List ? ((List<?>) array).size() : Array.getLength(Objects.requireNonNull(array));
+        return array instanceof List<?> list ? list.size() : Array.getLength(Objects.requireNonNull(array));
     }
 
     @Override
     public @Nullable Object element(@Nullable Object array, int index) {
-        return array instanceof List ? ((List<?>) array).get(index) : Array.get(Objects.requireNonNull(array), index);
+        return array instanceof List<?> list ? list.get(index) : Array.get(Objects.requireNonNull(array), index);
     }
 
     @Override

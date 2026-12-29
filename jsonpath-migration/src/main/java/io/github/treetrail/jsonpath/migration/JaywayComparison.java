@@ -116,8 +116,8 @@ public final class JaywayComparison {
         try {
             Object result = compiled.read(document, jayway);
             boolean returnsList = !compiled.isDefinite() || jayway.getOptions().contains(Option.ALWAYS_RETURN_LIST);
-            if (returnsList && result instanceof List) {
-                jaywayValues = new ArrayList<>((List<?>) result);
+            if (returnsList && result instanceof List<?> list) {
+                jaywayValues = new ArrayList<>(list);
             } else {
                 jaywayValues = new ArrayList<>();
                 jaywayValues.add(result);
