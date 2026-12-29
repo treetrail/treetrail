@@ -49,7 +49,7 @@ jobs:
         # without signing: the signing keys only exist in the publish job.
         run: |
           read -ra tasks <<< "$ASSEMBLE_TASKS"
-          ./gradlew build "${tasks[@]}" -PreleaseVersion=${{ steps.version.outputs.version }}
+          ./gradlew build "${tasks[@]}" -PreleaseVersion=${{ steps.version.outputs.version }} -Ptreetrail.unsigned=true
       - name: Collect files
         run: scripts/collect-release-files.sh "${{ steps.version.outputs.version }}" "$RUNNER_TEMP/release"
       # Only for inspecting dry runs: a release attaches the files built by the publish job instead.

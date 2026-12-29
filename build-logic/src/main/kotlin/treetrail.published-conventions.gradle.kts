@@ -187,3 +187,9 @@ mavenPublishing {
         }
     }
 }
+
+// Release versions must be signed. Only the job of release.yml that tests a release builds one without the signing
+// keys (-Ptreetrail.unsigned=true): the functional tests of the Gradle plugin publish to Maven Local.
+if (providers.gradleProperty("treetrail.unsigned").map { it.toBoolean() }.getOrElse(false)) {
+    extensions.configure<SigningExtension> { isRequired = false }
+}
