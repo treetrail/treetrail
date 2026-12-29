@@ -198,6 +198,18 @@ class StreamingQueryTest {
         check("$..[?@.x, -1]..[?@ > 1, 0]", "[{'x': [1, 2, [3, 4]]}, [{'x': 5}, [6, 7]], 8]");
     }
 
+    /** Many undecided routes to one node, more than are searched one by one, and several that are the same. */
+    @Test
+    void countsRoutesThatMeetAgain() {
+        for (int depth : new int[] {4, 9, 13}) {
+            String json = "[0,".repeat(depth) + "1" + "]".repeat(depth);
+            for (String query :
+                    List.of("$..[-1]..[*,*]", "$..[-1,-1]..[1,1]", "$..[-1]..[-1,1,*]", "$..[-2,-1]..[-1,*,0]")) {
+                check(query, json);
+            }
+        }
+    }
+
     @Test
     void findsEveryMemberOfTheSameName() {
         String json = "{'a': 1, 'b': 2, 'a': {'a': 3}}";
@@ -396,7 +408,8 @@ class StreamingQueryTest {
         // The same documents pass and fail as for query().
         for (int max = 0; max <= 4; max++) {
             for (int depth = 1; depth <= 6; depth++) {
-                String json = nestedArrays(depth);
+                String arrays = nestedArrays(depth);
+                String objects = "{\"a\": ".repeat(depth) + "1" + "}".repeat(depth);
                 for (String query : List.of(
                         "$..*",
                         "$..[0]",
@@ -405,12 +418,17 @@ class StreamingQueryTest {
                         "$[0:][0][*]",
                         "$[?@[0]]",
                         "$[?@[*]][0]",
-                        "$..[?@[0]]")) {
+                        "$..[?@[0]]",
+                        "$.a.a.a",
+                        "$[?@.a]..a",
+                        "$[?@.a].a[*]")) {
                     JsonPath path = JsonPath.compile(query).withLimits(DEFAULT.withMaxDepth(max));
-                    boolean treeFails = fails(() -> path.query(JavaObjectModel.parse(json)));
-                    assertThat(fails(() -> paths(StreamingQuery.of(path).run(TestEvents.of(json)))))
-                            .as(query + " on depth " + depth + " with limit " + max)
-                            .isEqualTo(treeFails);
+                    for (String json : List.of(arrays, objects)) {
+                        boolean treeFails = fails(() -> path.query(JavaObjectModel.parse(json)));
+                        assertThat(fails(() -> paths(StreamingQuery.of(path).run(TestEvents.of(json)))))
+                                .as(query + " on " + json + " with limit " + max)
+                                .isEqualTo(treeFails);
+                    }
                 }
             }
         }
