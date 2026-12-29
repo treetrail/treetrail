@@ -91,6 +91,8 @@ not cover the plugin: compare its API by hand until there is a published version
 `./gradlew build` runs `apiCompatibility` in every module published to Maven Central: [japicmp](https://github.com/siom79/japicmp)
 compares the module's public API with the release named by `treetrail.apiBaselineVersion` in `gradle.properties`
 and fails on binary or source incompatible changes. The `internal` package is not exported and not compared.
+What [docs/support.md](support.md#what-counts-as-api) calls experimental is not compared either; once it is stable, remove
+it from the list `notApi` in the convention plugin.
 Modules that are not in that release yet are listed in `treetrail.unreleasedModules` and skipped. A report is
 written to `build/reports/api-compatibility/<module>.html`. The check is part of the convention plugin
 `treetrail.published-conventions` in `build-logic`.
