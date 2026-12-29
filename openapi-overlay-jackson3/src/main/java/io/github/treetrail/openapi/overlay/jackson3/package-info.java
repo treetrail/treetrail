@@ -9,6 +9,9 @@
  * Jackson3OverlayResult result = Jackson3Overlays.applyTo(overlay, openApi);
  * Jackson3OverlayDocuments.write(result.document(), Path.of("build/openapi.yaml"));
  * }</pre>
+ *
+ * <p>Treetrail creates the records of this package; they may gain components in a minor version. Read them through
+ * their accessors.
  */
 @NullMarked
 package io.github.treetrail.openapi.overlay.jackson3;

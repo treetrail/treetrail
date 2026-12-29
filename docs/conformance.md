@@ -20,9 +20,8 @@ at commit `9c3681e` (2026-12-09), 753 cases, on Java 17, 21 and 25. All cases pa
 
 ## Deviations
 
-| Topic | RFC | Treetrail |
-| --- | --- | --- |
-| Function extensions | Section 2.4 allows more functions | The five functions of the RFC; more only where a `JsonPathCompiler` is given them as `FunctionExtension`s |
+None known, apart from the [limits](#limits) below. RFC 9535 (section 2.4) allows more functions than its own
+five; Treetrail knows more only where a `JsonPathCompiler` is given them as `FunctionExtension`s.
 
 ## Decisions where the RFC leaves room
 

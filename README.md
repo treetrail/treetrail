@@ -35,9 +35,9 @@ Treetrail is on Maven Central. From 1.0.0 on, its API is stable and follows
 
 ```kotlin
 dependencies {
-    implementation("io.github.treetrail:jsonpath-core:1.0.0")
+    implementation("io.github.treetrail:jsonpath-core:1.1.0")
     // or an adapter, which brings jsonpath-core along:
-    implementation("io.github.treetrail:jsonpath-jackson2:1.0.0")
+    implementation("io.github.treetrail:jsonpath-jackson2:1.1.0")
 }
 ```
 
@@ -45,16 +45,14 @@ dependencies {
 <dependency>
     <groupId>io.github.treetrail</groupId>
     <artifactId>jsonpath-core</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
 Modules: `jsonpath-core`, `jsonpath-jackson2`, `jsonpath-jackson3`, `jsonpath-gson`, `jsonpath-jsonp`,
 `jsonpath-assertj`, `jsonpath-spring-test`, `jsonpath-migration`, `jsonpath-rewrite`, `jsonpath-model-testkit`,
-`jsonpath-jayway-functions` and, not yet released, `openapi-overlay` and `openapi-overlay-jackson3`
-([OpenAPI Overlays](#openapi-overlays)).
-Every release is
-signed, ships a CycloneDX SBOM per module and has a build provenance attestation; see
+`jsonpath-jayway-functions`, `openapi-overlay` and `openapi-overlay-jackson3` ([OpenAPI Overlays](#openapi-overlays)).
+Every release is signed, ships a CycloneDX SBOM per module and has a build provenance attestation; see
 [docs/releasing.md](docs/releasing.md#what-a-release-contains). Changes are listed in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -247,7 +245,7 @@ actions, each with an RFC 9535 query as its target, that update, remove or copy 
 example to add what a code generator needs to a description you do not own, or to remove internal operations
 before publishing one. The specification requires targets to be RFC 9535 queries; Treetrail evaluates them, so
 overlays from the specification and from other standard tools work unchanged, and a typo in a target is an error
-instead of a silent change of other nodes. The module is new and not yet released.
+instead of a silent change of other nodes. Both modules are on Maven Central since 1.1.0.
 
 ```java
 Overlay overlay = Overlay.read(Path.of("codegen.overlay.yaml"));
@@ -294,7 +292,7 @@ Jackson3OverlayResult result = Jackson3Overlays.applyTo(overlay, openApi);
 Jackson3OverlayDocuments.write(result.document(), Path.of("build/openapi.yaml"));
 ```
 
-The Gradle plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`, not yet released)
+The Gradle plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`, not published yet)
 applies overlays in a build, for example before [openapi-generator](https://openapi-generator.tech):
 
 ```kotlin
@@ -322,7 +320,7 @@ openApiGenerate {
 Each entry gets a task `apply<Name>Overlay`, cacheable and compatible with the configuration cache, which writes
 `build/openapi-overlay/<name>/<input file name>`; `applyOverlays` runs them all. The overlay library runs in its
 own class loader (configuration `openApiOverlay`, by default the plugin's version of `openapi-overlay`), so its
-Jackson does not meet the Jackson of other plugins. Tested with Gradle 9.8 and 8.14.
+Jackson does not meet the Jackson of other plugins. Tested with Gradle 9.9 and 8.14.
 
 [docs/openapi-overlays.md](docs/openapi-overlays.md) shows how to write RFC 9535 targets, recipes for common
 changes, how actions change a description, and what to watch for when coming from other tools.

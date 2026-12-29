@@ -9,7 +9,7 @@ Since Overlay 1.1, targets are [RFC 9535](https://www.rfc-editor.org/rfc/rfc9535
 implement RFC 9535 fully. This page shows how to write such targets, a few recipes, how the actions change a
 description, and how to use overlays in a build. The module is `openapi-overlay` (Jackson 2; `openapi-overlay-jackson3` for Jackson 3), the Gradle
 plugin `io.github.treetrail.openapi-overlay`; the [README](../README.md#openapi-overlays) shows how to set them up.
-They are not yet released.
+The modules are on Maven Central since 1.1.0; the Gradle plugin is not published yet.
 
 The examples on this page work on this description, and a test checks every overlay on the page against it:
 

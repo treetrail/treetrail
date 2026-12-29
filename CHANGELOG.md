@@ -8,6 +8,20 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
 
 ### Added
 
+- New Gradle plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`): applies
+  overlays in a build, for example before openapi-generator, in an isolated class loader
+  ([README](README.md#openapi-overlays)).
+
+## 1.1.0 – 2026-12-29
+
+`match()` and `search()` now treat `^` and `$` as ordinary characters, as RFC 9485 defines them: check queries
+that use them as anchors (see **Fixed**). With that, Treetrail has no known deviation from RFC 9535 apart
+from its documented limits, and passes all 753 cases of the current Compliance Test Suite. New are OpenAPI
+Overlays for Jackson 2 and 3, queries that return only values, and navigation with normalized paths. The Java API
+of 1.0.0 is unchanged.
+
+### Added
+
 - `NormalizedPath` finds and navigates nodes, for example to change a document at the nodes a query selected:
   `resolve(document, model)` returns the node at a path (also if its value is JSON `null`), `parent()`,
   `lastStep()`, `isRoot()` and `startsWith(ancestor)` navigate, and paths are `Comparable` in document order,
@@ -27,11 +41,13 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
 - New module `openapi-overlay-jackson3`: applies overlays to Jackson 3 trees with the same rules, changes and
   warnings, and reads and writes them with the settings of `OverlayDocuments`. Trees are converted node by node,
   keeping the type of every number and the scale of decimals ([#98](https://github.com/treetrail/treetrail/issues/98)).
-- New Gradle plugin `io.github.treetrail.openapi-overlay` (module `openapi-overlay-gradle-plugin`): applies
-  overlays in a build, for example before openapi-generator, in an isolated class loader
-  ([README](README.md#openapi-overlays)).
 
 ### Changed
+
+- The adapters are built and tested with, and bring, newer versions of their libraries: Jackson 2.23.1 instead
+  of 2.22.3, Jackson 3.3.1 instead of 3.2.3 and Gson 2.15.0 instead of 2.14.0.
+
+### Fixed
 
 - `match()` and `search()` treat `^` and `$` as ordinary characters, as the I-Regexp grammar of
   [RFC 9485](https://www.rfc-editor.org/rfc/rfc9485) does, and no longer as anchors. `match(@, 'a$b')` now
@@ -63,6 +79,8 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
   major version removes it.
 - [docs/support.md](docs/support.md#versioning) and the Javadoc of `EvaluationLimits.DEFAULT`: the default limits
   and how visited nodes are counted are not part of the API; set limits explicitly to rely on them.
+- [docs/support.md](docs/support.md#what-counts-as-api): the records and enums of the overlay modules may gain
+  components and constants in a minor version, for example for a new version of the Overlay Specification.
 
 ## 1.0.0 – 2026-10-11
 
