@@ -149,6 +149,25 @@ change; there `values` is not faster than `query` in this run. The two run on se
 `query` keeps its speed: one evaluator for both was 15 to 24 % slower for `query`
 ([#80](https://github.com/treetrail/treetrail/issues/80)).
 
+## Queries on a stream
+
+From JSON text to the selected values, which the other benchmarks do not include: a `StreamingQuery` on a Jackson 2
+parser, next to `readTree` and `values` on the tree. The bookstore with 92,000 books, 10.1 MB as JSON; the last two
+columns are the memory allocated per run. One run on 2026-12-29 with `-prof gc`, 2 forks, 2 × 1 s warmup and 4 × 1 s
+measurement ([jmh-streaming-2026-12-29.json](benchmarks/jmh-streaming-2026-12-29.json)).
+
+| Query | Stream (ms) | Tree (ms) | Stream | Tree |
+| --- | --- | --- | --- | --- |
+| definite | 9.6 ± 0.1 | 20.9 ± 4.3 | 0.0 MB | 91.2 MB |
+| wildcard | 24.9 ± 1.1 | 23.6 ± 4.3 | 39.5 MB | 92.5 MB |
+| filter | 32.9 ± 1.6 | 26.2 ± 0.1 | 137.3 MB | 106.7 MB |
+| descendant | 27.1 ± 0.2 | 30.8 ± 4.1 | 54.3 MB | 95.7 MB |
+
+Memory is the reason to use a stream, not speed. The tree is in memory as a whole during the query and grows with the
+document; of what the stream allocates, only the values that the caller keeps stay. The stream is about twice as fast
+where the query can skip nearly everything (definite), about as fast for wildcard and descendant, and a quarter slower
+with the filter, for which it reads every book as a tree of its own.
+
 ## Compiling an expression
 
 `$.store.book[?(@.price < 10 && @.category == 'fiction')].title`, for code that does not cache compiled paths.

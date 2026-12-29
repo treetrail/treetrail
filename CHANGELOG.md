@@ -12,6 +12,10 @@ only a new major version changes the API incompatibly ([docs/support.md](docs/su
   overlays in a build, for example before openapi-generator, in an isolated class loader. It needs Gradle 8.4 or
   later ([README](README.md#openapi-overlays)). It is **not published yet**, neither on the Gradle Plugin Portal nor on
   Maven Central ([#143](https://github.com/treetrail/treetrail/issues/143)).
+- **Experimental:** queries on documents that are too large to load. `StreamingQuery` runs a query while a Jackson 2,
+  Jackson 3, Gson or JSON-P parser reads the document, and holds only what the query needs
+  ([README](README.md#large-documents-as-a-stream)). `JsonEventsTestKit` tests adapters for other libraries. This API
+  may still change in a minor version ([docs/support.md](docs/support.md#what-counts-as-api)).
 - `jsonpath-spring-test` and `jsonpath-assertj` accept a compiled `JsonPath` wherever they take an expression, for
   queries with their own limits or with function extensions
   ([README](README.md#testing-with-assertj-and-spring),

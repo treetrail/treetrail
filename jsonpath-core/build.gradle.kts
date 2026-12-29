@@ -24,7 +24,7 @@ dependencies {
 // Fuzzing (Jazzer). `test` replays the seeds and saved findings of every fuzz target (regression mode).
 // `fuzz` fuzzes each target in turn; Jazzer fuzzes one target per JVM, hence one task per target.
 //   ./gradlew :jsonpath-core:fuzz -PfuzzDuration=10m
-val fuzzTargets = listOf("compileAnyExpression", "queryAnyDocument", "matchAnyRegularExpression", "parseAnyJson")
+val fuzzTargets = listOf("compileAnyExpression", "queryAnyDocument", "streamAnyDocument", "matchAnyRegularExpression", "parseAnyJson")
 val fuzzDuration = providers.gradleProperty("fuzzDuration").orElse("15s")
 val fuzzTasks = fuzzTargets.map { target ->
     tasks.register<Test>("fuzz" + target.replaceFirstChar { it.uppercase() }) {

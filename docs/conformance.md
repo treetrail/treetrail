@@ -59,8 +59,10 @@ five; Treetrail knows more only where a `JsonPathCompiler` is given them as `Fun
 | Visited nodes per query run | 100,000,000 (configurable) | `JsonPathLimitExceededException` |
 | Nesting depth of the document | 1,000 (configurable) | `JsonPathLimitExceededException` |
 | Nodes in a result | unlimited (configurable) | `JsonPathLimitExceededException` |
+| Nodes a query on a stream holds at the same time | 10,000,000 (configurable) | `JsonPathLimitExceededException` |
 
-The configurable limits are set with `JsonPath.withLimits(EvaluationLimits)`. A query checks the
+The configurable limits are set with `JsonPath.withLimits(EvaluationLimits)`, the last one with
+`StreamingQuery.withMaxBufferedNodes(long)`. A query checks the
 interrupt status of its thread whenever the count of visited nodes passes a multiple of 4,096 and then
 stops with a `JsonPathEvaluationException`; the interrupt status stays set.
 
@@ -80,6 +82,18 @@ stops with a `JsonPathEvaluationException`; the interrupt status stays set.
 
 Each `JsonPathEvaluationException` from the object model carries the normalized path of the node
 being processed and the original exception as cause.
+
+## Queries on a stream
+
+A `StreamingQuery` selects the same nodes as `query`, each as often. The tests compare the two for every case of the
+Compliance Test Suite that can run on a stream, for random queries, and by fuzzing. Two things differ:
+
+- **Order:** nodes come in document order. That is the order of RFC 9535 for queries without descendant segments whose
+  segments have one selector each, if it is not a slice with a negative step. For others, RFC 9535 has an order of its
+  own; a stream would have to hold results back to keep it.
+- **Duplicate member names:** a query finds every member of the name, as the reader reaches it, not only the one that
+  the JSON library would keep in a tree. Inside values that the query holds, for a filter for example, it finds the one
+  that the library keeps. Such documents are not I-JSON, see [above](#documents-that-are-not-i-json).
 
 ## Parsing JSON text
 

@@ -106,7 +106,17 @@ if (name !in unreleasedModules) {
     val compileClasspath = configurations["compileClasspath"].incoming.files
     val newJar = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     val report = layout.buildDirectory.file("reports/api-compatibility/$moduleName.html")
-    val excludes = treetrail.acceptedApiChanges.map { (listOf("io.github.treetrail.jsonpath.internal") + it).joinToString(";") }
+    // Not API: the internal package, and what docs/support.md calls experimental, which is streaming.
+    val notApi = listOf(
+        "io.github.treetrail.jsonpath.internal",
+        "io.github.treetrail.jsonpath.streaming",
+        "io.github.treetrail.jsonpath.jackson2.Jackson2Events",
+        "io.github.treetrail.jsonpath.jackson3.Jackson3Events",
+        "io.github.treetrail.jsonpath.gson.GsonEvents",
+        "io.github.treetrail.jsonpath.jsonp.JsonpEvents",
+        "io.github.treetrail.jsonpath.testkit.JsonEventsTestKit",
+    )
+    val excludes = treetrail.acceptedApiChanges.map { (notApi + it).joinToString(";") }
     val apiCompatibility = tasks.register<JavaExec>("apiCompatibility") {
         description = "Checks that the public API is compatible with $moduleName $apiBaselineVersion."
         group = "verification"

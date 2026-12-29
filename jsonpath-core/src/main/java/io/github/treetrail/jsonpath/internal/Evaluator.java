@@ -68,7 +68,7 @@ public final class Evaluator {
     private @Nullable IdentityHashMap<Query, List<Val>> absoluteValues;
 
     @SuppressWarnings("unchecked")
-    public Evaluator(Object document, JsonModel<?> model, EvaluationLimits limits) {
+    public Evaluator(@Nullable Object document, JsonModel<?> model, EvaluationLimits limits) {
         this.model = (JsonModel<@Nullable Object>) model;
         this.root = Located.root(document);
         this.maxVisitedNodes = limits.maxVisitedNodes();
@@ -86,13 +86,16 @@ public final class Evaluator {
         List<Located> result = new ArrayList<>();
         evaluate(query, root, node -> {
             if (result.size() >= maxResultSize) {
-                throw new JsonPathLimitExceededException(
-                        "Query selected more than " + maxResultSize + " nodes, the limit");
+                throw tooManyResults(maxResultSize);
             }
             result.add(node);
             return true;
         });
         return result;
+    }
+
+    static JsonPathLimitExceededException tooManyResults(int maxResultSize) {
+        return new JsonPathLimitExceededException("Query selected more than " + maxResultSize + " nodes, the limit");
     }
 
     /** Returns the first node the query selects, or null; stops there. */
@@ -113,6 +116,22 @@ public final class Evaluator {
         }
     }
 
+    /** Counts any number of visits that are not visits of children in this class: those of {@link StreamingEvaluator}. */
+    void visitNodes(long count) {
+        if (count > maxVisitedNodes - visitedNodes) {
+            throw tooManyVisits(maxVisitedNodes);
+        }
+        long before = visitedNodes;
+        visitedNodes = before + count;
+        if ((before >>> INTERRUPT_CHECK_SHIFT) != (visitedNodes >>> INTERRUPT_CHECK_SHIFT)) {
+            checkLimits(visitedNodes);
+        }
+    }
+
+    private static JsonPathLimitExceededException tooManyVisits(long maxVisitedNodes) {
+        return new JsonPathLimitExceededException("Query visited more than " + maxVisitedNodes + " nodes");
+    }
+
     /** The exception for documents nested deeper than the limit, which includes documents with cycles. */
     static JsonPathLimitExceededException tooDeep(int maxDepth) {
         return new JsonPathLimitExceededException("Document is nested more than " + maxDepth
@@ -121,7 +140,7 @@ public final class Evaluator {
 
     private void checkLimits(long visited) {
         if (visited > maxVisitedNodes) {
-            throw new JsonPathLimitExceededException("Query visited more than " + maxVisitedNodes + " nodes");
+            throw tooManyVisits(maxVisitedNodes);
         }
         if (Thread.currentThread().isInterrupted()) {
             throw new JsonPathEvaluationException("Query evaluation was interrupted");
@@ -294,7 +313,7 @@ public final class Evaluator {
      * location of the node being processed. Exceptions of nested queries and of later segments carry
      * their own, closer node.
      */
-    private static JsonPathEvaluationException modelFailure(RuntimeException e, Located node) {
+    static JsonPathEvaluationException modelFailure(RuntimeException e, Located node) {
         String reason = e.getMessage() == null ? e.getClass().getName() : e.getMessage();
         return new JsonPathEvaluationException(reason, node.normalizedPath(), e);
     }
@@ -437,7 +456,7 @@ public final class Evaluator {
     }
 
     /** Tests a filter expression on a candidate node; failures carry the candidate's location. */
-    private boolean matches(Expr expr, Located child) {
+    boolean matches(Expr expr, Located child) {
         try {
             return test(expr, child);
         } catch (JsonPathEvaluationException e) {
