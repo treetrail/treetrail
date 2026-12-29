@@ -13,6 +13,9 @@
  * {@link io.github.treetrail.openapi.overlay.OverlayDocuments} reads and writes JSON and YAML documents, and
  * {@link io.github.treetrail.openapi.overlay.OverlayCommand} applies overlays from the command line, for example
  * in a build before a code generator.
+ *
+ * <p>Treetrail creates the records of this package; they may gain components in a minor version. Read them through
+ * their accessors.
  */
 @NullMarked
 package io.github.treetrail.openapi.overlay;

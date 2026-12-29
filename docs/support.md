@@ -19,12 +19,17 @@ incompatible changes ([docs/releasing.md](releasing.md#api-compatibility)).
   module descriptor exports, for example `io.github.treetrail.jsonpath` in `jsonpath-core` and
   `io.github.treetrail.jsonpath.jackson2` in `jsonpath-jackson2`. `jsonpath-migration`, `jsonpath-rewrite` and
   `jsonpath-spring-test` have no module descriptor, only an automatic module name, and one package each.
-- The Maven coordinates (`io.github.treetrail:jsonpath-*`) and the module names.
+- The Maven coordinates (`io.github.treetrail:jsonpath-*` and `io.github.treetrail:openapi-overlay*`) and the
+  module names.
 - Java 17 as the minimum: every 1.x release runs on Java 17; a higher minimum needs a new major version.
 - Which nodes a query selects, as RFC 9535 defines it. A change counts as a fix if the old result contradicted
   RFC 9535, and is listed under **Fixed** in the changelog.
 - `JsonModel` is meant to be implemented: methods added to it are default methods. `FunctionValue` and
   `FunctionArguments` are implemented only by Treetrail and may gain methods in a minor version.
+- The records of `openapi-overlay` and `openapi-overlay-jackson3`, such as `OverlayAction` and `OverlayResult`, are
+  created only by Treetrail. They may gain components, and their `Kind` enums constants, in a minor version, for
+  example for a new version of the Overlay Specification. Their accessors stay; code that calls their
+  constructors or takes them apart in record patterns may need a change then.
 
 Not API, and free to change in any release:
 
@@ -57,17 +62,17 @@ use your project's version. `jsonpath-jayway-functions` needs only the core.
 
 | Module | Library | Tested with |
 | --- | --- | --- |
-| `jsonpath-jackson2` | Jackson Databind 2.x | 2.22 |
-| `jsonpath-jackson3` | Jackson Databind 3.x | 3.2 |
-| `jsonpath-gson` | Gson | 2.14 |
+| `jsonpath-jackson2` | Jackson Databind 2.x | 2.23 |
+| `jsonpath-jackson3` | Jackson Databind 3.x | 3.3 |
+| `jsonpath-gson` | Gson | 2.15 |
 | `jsonpath-jsonp` | Jakarta JSON Processing API 2.1 | Parsson 1.1 as the implementation |
 | `jsonpath-assertj` | AssertJ | 3.27 |
-| `jsonpath-spring-test` | Spring Framework | 7.0; its tests also passed once with 6.2.19 |
+| `jsonpath-spring-test` | Spring Framework | 7.1; its tests also passed once with 6.2.19 |
 | `jsonpath-migration` | Jayway JsonPath | 2.10 and 3.0 |
 | `jsonpath-model-testkit` | JUnit Jupiter | 6.1 |
 | `jsonpath-rewrite` | OpenRewrite | rewrite-bom 8.90 |
-| `openapi-overlay` | Jackson Databind and Jackson YAML (SnakeYAML) 2.x | 2.22 |
-| `openapi-overlay-jackson3` | Jackson Databind 3.x, and what `openapi-overlay` needs | 3.2 |
+| `openapi-overlay` | Jackson Databind and Jackson YAML (SnakeYAML) 2.x | 2.23 |
+| `openapi-overlay-jackson3` | Jackson Databind 3.x, and what `openapi-overlay` needs | 3.3 |
 
 Other versions of the same major line are likely to work but are not tested. Dependabot proposes updates
 of the tested versions every week.
