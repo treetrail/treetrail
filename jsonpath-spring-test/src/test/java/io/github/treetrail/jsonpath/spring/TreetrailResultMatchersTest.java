@@ -5,12 +5,21 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.treetrail.jsonpath.EvaluationLimits;
+import io.github.treetrail.jsonpath.JsonPath;
+import io.github.treetrail.jsonpath.JsonPathLimitExceededException;
 import io.github.treetrail.jsonpath.JsonPathSyntaxException;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -81,6 +90,44 @@ class TreetrailResultMatchersTest {
                         .andExpect(jsonPath("$.a").exists()))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("the response body is not valid JSON");
+    }
+
+    @Test
+    void acceptsCompiledQueries() throws Exception {
+        JsonPath prices = JsonPath.compile("$..price").withLimits(EvaluationLimits.DEFAULT.withMaxResultSize(4));
+
+        mockMvc.perform(get("/store"))
+                .andExpect(jsonPath(prices).hasSize(4))
+                .andExpect(jsonPath(prices).exists())
+                .andExpect(jsonPath(JsonPath.compile("$.store.owner")).value("Zoë"))
+                .andExpect(jsonPath(JsonPath.compile("$.store.music")).doesNotExist())
+                .andExpect(jsonPath(CompiledQueries.withFunctionExtension()).values("Sayings", "Sword"));
+        assertThatThrownBy(() -> mockMvc.perform(get("/store"))
+                        .andExpect(jsonPath(prices).doesNotExist()))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageStartingWith("JSON path \"$..price\": expected no node but found [");
+    }
+
+    static Stream<Arguments> checksBeyondALimit() {
+        return CompiledQueries.beyondALimit().flatMap(path -> {
+            JsonPathResultMatchers matchers = jsonPath(path);
+            return Stream.of(
+                            Map.entry("value", matchers.value(1)),
+                            Map.entry("values", matchers.values()),
+                            Map.entry("exists", matchers.exists()),
+                            Map.entry("doesNotExist", matchers.doesNotExist()),
+                            Map.entry("hasSize", matchers.hasSize(0)))
+                    .map(check -> Arguments.of(check.getKey(), path.limits(), check.getValue()));
+        });
+    }
+
+    /** The run has no result, so no check may pass, not even one that expects no node, or fail as unmet. */
+    @ParameterizedTest(name = "{0} with {1}")
+    @MethodSource("checksBeyondALimit")
+    void exceededLimitsStopEveryCheck(String name, EvaluationLimits limits, ResultMatcher check) throws Exception {
+        ResultActions response = mockMvc.perform(get("/store"));
+
+        assertThatThrownBy(() -> response.andExpect(check)).isInstanceOf(JsonPathLimitExceededException.class);
     }
 
     @Test

@@ -238,6 +238,20 @@ A query always selects a list of nodes, so `value(x)` means exactly one node wit
 `values(...)` exactly these values in this order. Failures name the expression and show the values found
 with their paths.
 
+All of these methods also take a compiled `JsonPath`, for a query with its own limits or with
+[function extensions](#function-extensions):
+
+```java
+JsonPath path = JsonPath.compile("$..missing")
+        .withLimits(EvaluationLimits.DEFAULT.withMaxVisitedNodes(1_000));
+
+assertThatJson(body).doesNotHaveJsonPath(path);
+mockMvc.perform(get("/store")).andExpect(jsonPath(path).doesNotExist());
+```
+
+A query that exceeds a limit throws a `JsonPathLimitExceededException`, whatever the check expects, and not an
+`AssertionError`: the check was not completed, so it neither passed nor failed.
+
 ## OpenAPI Overlays
 
 `openapi-overlay` applies [OpenAPI Overlays](https://spec.openapis.org/overlay/latest.html) (versions 1.0, 1.1

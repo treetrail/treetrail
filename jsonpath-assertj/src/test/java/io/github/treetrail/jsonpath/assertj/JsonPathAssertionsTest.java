@@ -4,12 +4,20 @@ import static io.github.treetrail.jsonpath.assertj.JsonPathAssertions.assertThat
 import static io.github.treetrail.jsonpath.assertj.JsonPathAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.treetrail.jsonpath.EvaluationLimits;
+import io.github.treetrail.jsonpath.FunctionExtension;
+import io.github.treetrail.jsonpath.FunctionType;
+import io.github.treetrail.jsonpath.JsonKind;
 import io.github.treetrail.jsonpath.JsonPath;
+import io.github.treetrail.jsonpath.JsonPathLimitExceededException;
 import io.github.treetrail.jsonpath.JsonPathSyntaxException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class JsonPathAssertionsTest {
 
@@ -81,6 +89,57 @@ class JsonPathAssertionsTest {
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("red")
                 .hasMessageContaining("$['store']['bicycle']['color']");
+    }
+
+    @Test
+    void acceptsCompiledQueries() {
+        JsonPath prices = JsonPath.compile("$..price").withLimits(EvaluationLimits.DEFAULT.withMaxResultSize(4));
+        JsonPath music = JsonPath.compile("$.store.music");
+
+        assertThatJson(STORE).hasJsonPath(prices).jsonPath(prices).hasSize(4);
+        assertThatJson(STORE).doesNotHaveJsonPath(music);
+        assertThatThrownBy(() -> assertThatJson(STORE).jsonPath(prices).containsExactly(1))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("[$..price]");
+        assertThatThrownBy(() -> assertThatJson(STORE).hasJsonPath(music))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("Expected $.store.music to select at least one node");
+        assertThatThrownBy(() -> assertThatJson(STORE).doesNotHaveJsonPath(prices))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("Expected $..price to select no node");
+    }
+
+    @Test
+    void acceptsQueriesWithFunctionExtensions() {
+        FunctionExtension startsWith = FunctionExtension.logical(
+                "starts_with",
+                List.of(FunctionType.VALUE, FunctionType.VALUE),
+                args -> args.value(0).kind() == JsonKind.STRING
+                        && args.value(0).string().startsWith(args.value(1).string()));
+        JsonPath path =
+                JsonPath.compiler().withFunctions(startsWith).compile("$.store.book[?starts_with(@.title, 'S')].title");
+
+        assertThatJson(STORE).jsonPath(path).containsExactly("Sayings", "Sword");
+    }
+
+    /** Queries that exceed one limit each; those that would select nothing must not look like that. */
+    static Stream<JsonPath> beyondALimit() {
+        EvaluationLimits limits = EvaluationLimits.DEFAULT;
+        return Stream.of(
+                JsonPath.compile("$..missing").withLimits(limits.withMaxVisitedNodes(3)),
+                JsonPath.compile("$..missing").withLimits(limits.withMaxDepth(2)),
+                JsonPath.compile("$..price").withLimits(limits.withMaxResultSize(3)));
+    }
+
+    /** The run has no result, so no assertion may pass, not even one that expects no node, or fail as unmet. */
+    @ParameterizedTest
+    @MethodSource("beyondALimit")
+    void exceededLimitsStopEveryAssertion(JsonPath path) {
+        JsonAssert json = assertThatJson(STORE);
+
+        assertThatThrownBy(() -> json.jsonPath(path)).isInstanceOf(JsonPathLimitExceededException.class);
+        assertThatThrownBy(() -> json.hasJsonPath(path)).isInstanceOf(JsonPathLimitExceededException.class);
+        assertThatThrownBy(() -> json.doesNotHaveJsonPath(path)).isInstanceOf(JsonPathLimitExceededException.class);
     }
 
     @Test
