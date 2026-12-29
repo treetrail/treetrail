@@ -1,4 +1,6 @@
 // Checks that the library works in a GraalVM native image, without any configuration for it. Not published.
+// src/main/resources/META-INF/native-image names what this program needs besides: the Compliance Test Suite, a file of
+// the test kit, and the error messages of Parsson, which come from a resource bundle.
 //
 //   ./gradlew :jsonpath-native-check:run              the same checks on the JVM
 //   ./gradlew :jsonpath-native-check:runNativeImage   builds the native image and runs it; needs GRAALVM_HOME
@@ -38,6 +40,7 @@ val nativeImage = tasks.register<Exec>("nativeImage") {
     val graalvm = providers.environmentVariable("GRAALVM_HOME")
     val classpath = sourceSets.main.get().runtimeClasspath
     val output = image
+    val main = mainClassName
     inputs.files(classpath)
     outputs.file(output)
     executable = graalvm.map { "$it/bin/native-image" }.getOrElse("native-image")
@@ -46,12 +49,10 @@ val nativeImage = tasks.register<Exec>("nativeImage") {
             "--no-fallback",
             // Unknown classes and methods fail the build instead of the run.
             "--link-at-build-time=io.github.treetrail",
-            // The Compliance Test Suite, a file of the test kit. The library itself needs no resources.
-            "-H:IncludeResources=io/github/treetrail/jsonpath/testkit/cts/cts.json",
             "-Ob",
             "-cp", classpath.asPath,
             "-o", output.get().asFile.path,
-            mainClassName,
+            main,
         )
     })
 }

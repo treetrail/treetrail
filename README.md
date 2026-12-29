@@ -151,6 +151,9 @@ class MyModelTest {
 
 The built-in adapters run these tests too.
 
+The core and the adapters work in a GraalVM native image without any configuration
+([docs/support.md](docs/support.md#graalvm-native-image)).
+
 Compiled queries are immutable and thread-safe. Compile once, reuse often.
 Invalid queries throw a `JsonPathSyntaxException` with the position of the problem and an excerpt of
 the expression. If the document contains a value the model rejects, the query throws a
